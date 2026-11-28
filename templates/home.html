@@ -444,6 +444,7 @@
         background-repeat: no-repeat;
         -webkit-mask-image: linear-gradient(to top, #000 30%, transparent 100%);
         mask-image: linear-gradient(to top, #000 30%, transparent 100%);
+        opacity: 0.65;   /* 은은하게: 전체 진하기 (올리면 진해지고 내리면 옅어짐) */
         pointer-events: none;
     }
 
@@ -463,6 +464,11 @@
 
     .home-tile.tc-cold:not(.tc-medal) {
         border-color: rgba(130, 200, 255, 0.6);
+    }
+
+    /* 얼음은 불보다 낮게 (범위 조금 더 좁게) */
+    .home-tile.tc-cold {
+        --fx-top: 52%;
     }
 
     @media (prefers-reduced-motion: reduce) {
