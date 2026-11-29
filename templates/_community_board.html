@@ -99,6 +99,7 @@
                     <!-- 1줄: 제목 + 댓글 수 -->
                     <span class="cm-title">
                         {% if post.is_deleted and is_admin %}<span class="cm-deleted">삭제됨</span>{% endif %}
+                        {% if post.tc_logo %}<img class="cm-tc-logo" src="{{ post.tc_logo }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}
                         <span class="cm-title-text">{{ post.title }}</span>
                         {% if post.comment_count > 0 %}<span class="cm-cmt">[{{ post.comment_count }}]</span>{% endif %}
                         {% if post.has_video %}<span class="cm-ico" title="영상">▶️</span>{% endif %}
@@ -509,6 +510,14 @@
         font-weight: 700;
     }
 
+    /* 스쿼드 글 제목 앞 팀컬러 로고 */
+    .cm-tc-logo {
+        flex-shrink: 0;
+        width: 20px;
+        height: 20px;
+        object-fit: contain;
+    }
+
     .cm-cmt {
         flex-shrink: 0;
         color: #f97316;
@@ -748,6 +757,14 @@
             align-items: flex-end;
             gap: 4px;
             font-size: 0.93rem;
+        }
+
+        /* 제목이 두 줄이어도 로고는 첫 줄 옆에 */
+        .cm-tc-logo {
+            align-self: flex-start;
+            width: 18px;
+            height: 18px;
+            margin-top: 1px;
         }
 
         .cm-title-text {

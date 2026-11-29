@@ -1038,6 +1038,25 @@ def _board_qs(bp, page=None):
     return urllib.parse.urlencode(q)
 
 
+_tc_logo_cache = {'map': None, 'time': 0}   # {팀컬러 이름: 로고 주소} 1시간 캐시
+_SQUAD_TITLE_TC = re.compile(r'^\s*\[([^\]·]+?)\s*·')   # "[독일 · 8871만 · 4-2-4] ..." → 독일
+
+
+def teamcolor_logo_map(cur):
+    """팀컬러 이름 → 로고 주소 (커뮤니티 스쿼드 글 제목 앞 로고용)"""
+    if _tc_logo_cache['map'] is not None and time.time() - _tc_logo_cache['time'] < 3600:
+        return _tc_logo_cache['map']
+    try:
+        cur.execute("SELECT name, image_url FROM teamcolor_effects WHERE image_url IS NOT NULL AND image_url <> ''")
+        _tc_logo_cache['map'] = {r['name']: r['image_url'] for r in cur.fetchall()}
+        _tc_logo_cache['time'] = time.time()
+    except Exception as e:
+        cur.connection.rollback()
+        print(f"팀컬러 로고 불러오기 실패: {e}")
+        return _tc_logo_cache['map'] or {}
+    return _tc_logo_cache['map']
+
+
 def build_board(cur, args, anchor_post=None, with_notices=True):
     """커뮤니티 목록 데이터 (목록 화면 + 글 아래 목록 공용)
     anchor_post: 글 상세에서 page 파라미터가 없으면 그 글이 들어 있는 페이지를 찾아서 보여줌
@@ -1092,10 +1111,15 @@ def build_board(cur, args, anchor_post=None, with_notices=True):
             cur.connection.rollback()
             print(f"스쿼드 평가 수 불러오기 실패: {e}")
 
+    # 스쿼드 메이커에서 쓴 글 제목 "[팀컬러 · 구단가치 · 포메이션]" → 제목 앞 팀컬러 로고
+    logo_map = teamcolor_logo_map(cur) if any(p.get('category') == '스쿼드' for p in posts) else {}
+
     for p in posts:
         p['rating_count'] = rate_counts.get(p['id'], 0)
         p['display_date'] = format_post_time(p['created_at'])
         p['ip_display'] = format_ip_display(p.get('author_ip'))
+        m = _SQUAD_TITLE_TC.match(p.get('title') or '') if p.get('category') == '스쿼드' else None
+        p['tc_logo'] = logo_map.get(m.group(1).strip()) if m else None
 
     # 공지 목록 (검색 중이 아닐 때만, 최신순, 가벼운 컬럼만)
     notices = []
