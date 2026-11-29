@@ -94,12 +94,12 @@
                     {% if post.has_image and not post.is_deleted %}
                     <img src="/community/post/{{ post.id }}/image" alt="" loading="lazy" onerror="this.remove()">
                     {% endif %}
+                    {% if post.tc_logo %}<span class="cm-tc-badge"><img src="{{ post.tc_logo }}" alt="" loading="lazy" onerror="this.parentNode.remove()"></span>{% endif %}
                 </span>
                 <span class="cm-body">
                     <!-- 1줄: 제목 + 댓글 수 -->
                     <span class="cm-title">
                         {% if post.is_deleted and is_admin %}<span class="cm-deleted">삭제됨</span>{% endif %}
-                        {% if post.tc_logo %}<img class="cm-tc-logo" src="{{ post.tc_logo }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}
                         <span class="cm-title-text">{{ post.title }}</span>
                         {% if post.comment_count > 0 %}<span class="cm-cmt">[{{ post.comment_count }}]</span>{% endif %}
                         {% if post.has_video %}<span class="cm-ico" title="영상">▶️</span>{% endif %}
@@ -510,9 +510,25 @@
         font-weight: 700;
     }
 
-    /* 스쿼드 글 제목 앞 팀컬러 로고 */
-    .cm-tc-logo {
-        flex-shrink: 0;
+    /* 스쿼드 글 썸네일 오른쪽 아래 팀컬러 로고 배지 (검은 원 받침으로 그린필드 위에서도 또렷하게) */
+    .cm-tc-badge {
+        position: absolute;
+        right: 3px;
+        bottom: 3px;
+        z-index: 1;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #111;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .cm-thumb .cm-tc-badge img {
+        position: static;
         width: 20px;
         height: 20px;
         object-fit: contain;
@@ -759,12 +775,14 @@
             font-size: 0.93rem;
         }
 
-        /* 제목이 두 줄이어도 로고는 첫 줄 옆에 */
-        .cm-tc-logo {
-            align-self: flex-start;
+        .cm-tc-badge {
+            width: 25px;
+            height: 25px;
+        }
+
+        .cm-thumb .cm-tc-badge img {
             width: 18px;
             height: 18px;
-            margin-top: 1px;
         }
 
         .cm-title-text {
