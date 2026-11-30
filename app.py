@@ -560,13 +560,16 @@ def home_summary():
 
     # 인기 팀컬러 TOP 10
     cur.execute("""
-        SELECT crawl_date,
-               full_data->'_order' AS tc_order,
-               full_data->'_usage' AS tc_usage,
-               full_data->'_logos' AS tc_logos
-        FROM card_tierlist_rankings
-        ORDER BY crawl_date DESC, id DESC
-        LIMIT 1
+        SELECT crawl_date, x->'_order' AS tc_order, x->'_usage' AS tc_usage, x->'_logos' AS tc_logos
+        FROM (
+            -- full_data(약 1MB)를 한 번만 풀어서 필요한 키만 꺼냄 (-> 를 여러 번 쓰면 매번 다시 풀어서 느림)
+            SELECT crawl_date,
+                   (SELECT jsonb_object_agg(key, value) FROM jsonb_each(full_data)
+                    WHERE key IN ('_order', '_usage', '_logos')) AS x
+            FROM card_tierlist_rankings
+            ORDER BY crawl_date DESC, id DESC
+            LIMIT 1
+        ) t
     """)
     row = cur.fetchone()
     teamcolors, tc_date, tc_prev_date = [], '', ''
@@ -575,7 +578,8 @@ def home_summary():
         logos = row['tc_logos'] or {}
                 # 7일 전 순위 (그날 데이터가 없으면 그 이전 중 가장 가까운 날)
         cur.execute("""
-            SELECT crawl_date, full_data->'_order' AS tc_order
+            SELECT crawl_date,
+                   (SELECT value FROM jsonb_each(full_data) WHERE key = '_order') AS tc_order
             FROM card_tierlist_rankings
             WHERE crawl_date <= %s
             ORDER BY crawl_date DESC, id DESC
@@ -690,7 +694,8 @@ def home_squads():
     conn = get_db_connection()
     cur = conn.cursor()
     cur.execute("""
-        SELECT crawl_date, squad_full_data, full_data->'_logos' AS logos
+        SELECT crawl_date, squad_full_data,
+               (SELECT value FROM jsonb_each(full_data) WHERE key = '_logos') AS logos
         FROM card_tierlist_rankings
         ORDER BY crawl_date DESC, id DESC
         LIMIT 1
