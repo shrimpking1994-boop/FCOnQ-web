@@ -5385,8 +5385,8 @@
         // 억 단위는 소수점 첫째 자리에서 반올림해서 자연수로 (62.6억 → 63억, 34.3억 → 34억)
         const price = (document.getElementById('total-price')?.textContent || '').trim()
             .replace(/(\d+\.\d+)억/, (m, n) => Math.round(parseFloat(n)) + '억');
-        const fm = (document.getElementById('formation-label')?.textContent || '').trim();
-        const t = [tc, price && price !== '—' ? price : '', fm && fm !== '—' ? fm : ''].filter(Boolean).join(' · ');
+        // 팀컬러 · 구단가치만 (포메이션은 본문 캡처에 보임), 구단가치가 없으면 0BP
+        const t = [tc, price && price !== '—' ? price : (tc ? '0BP' : '')].filter(Boolean).join(' · ');
         return t ? `[${t}] ` : '';
     }
 
