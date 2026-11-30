@@ -3452,11 +3452,17 @@ def build_card_tierlist_data(cur, include_hover, bucket):
     
         # 7일 전 순위 (같은 기준으로 걸러서 비교, 그날 데이터가 없으면 그 이전 중 가장 가까운 날)
     cur.execute("""
-        SELECT crawl_date, full_data->'_order' AS tc_order, full_data->'_usage' AS tc_usage
-        FROM card_tierlist_rankings
-        WHERE crawl_date <= %s
-        ORDER BY crawl_date DESC, id DESC
-        LIMIT 1
+        SELECT crawl_date, x->'_order' AS tc_order, x->'_usage' AS tc_usage
+        FROM (
+            -- full_data를 한 번만 풀어서 필요한 키만 꺼냄 (홈 요약과 같은 방식)
+            SELECT crawl_date,
+                   (SELECT jsonb_object_agg(key, value) FROM jsonb_each(full_data)
+                    WHERE key IN ('_order', '_usage')) AS x
+            FROM card_tierlist_rankings
+            WHERE crawl_date <= %s
+            ORDER BY crawl_date DESC, id DESC
+            LIMIT 1
+        ) t
     """, (result['crawl_date'] - timedelta(days=7),))
     prev = cur.fetchone()
     rank_change, prev_date = {}, ''
@@ -3833,11 +3839,15 @@ def squad_tierlist_teamcolors():
     try:
         cur = conn.cursor()
         cur.execute("""
-            SELECT full_data->'_order' AS tc_order, full_data->'_logos' AS tc_logos,
-                   full_data->'_usage' AS tc_usage
-            FROM card_tierlist_rankings
-            ORDER BY crawl_date DESC, id DESC
-            LIMIT 1
+            SELECT x->'_order' AS tc_order, x->'_logos' AS tc_logos, x->'_usage' AS tc_usage
+            FROM (
+                -- full_data를 한 번만 풀어서 필요한 키만 꺼냄 (홈 요약과 같은 방식)
+                SELECT (SELECT jsonb_object_agg(key, value) FROM jsonb_each(full_data)
+                        WHERE key IN ('_order', '_logos', '_usage')) AS x
+                FROM card_tierlist_rankings
+                ORDER BY crawl_date DESC, id DESC
+                LIMIT 1
+            ) t
         """)
         result = cur.fetchone()
 
@@ -3901,7 +3911,7 @@ def squad_tierlist_cards():
 
         if not result:   # 전체 기준 (또는 없는 구간이면 전체로)
             cur.execute("""
-                SELECT full_data->%s AS tc_data
+                SELECT (SELECT value FROM jsonb_each(full_data) WHERE key = %s) AS tc_data
                 FROM card_tierlist_rankings
                 ORDER BY crawl_date DESC, id DESC
                 LIMIT 1
@@ -3966,7 +3976,7 @@ def ranker_squad_list():
     conn = get_db_connection()
     cur = conn.cursor()
     cur.execute("""
-        SELECT squad_full_data->%s AS tc_data
+        SELECT (SELECT value FROM jsonb_each(squad_full_data) WHERE key = %s) AS tc_data
         FROM card_tierlist_rankings
         ORDER BY crawl_date DESC, id DESC
         LIMIT 1
@@ -4009,7 +4019,7 @@ def ranker_squad_detail():
     try:
         cur = conn.cursor()
         cur.execute("""
-            SELECT crawl_date, squad_full_data->%s AS tc_data
+            SELECT crawl_date, (SELECT value FROM jsonb_each(squad_full_data) WHERE key = %s) AS tc_data
             FROM card_tierlist_rankings
             ORDER BY crawl_date DESC, id DESC
             LIMIT 1
