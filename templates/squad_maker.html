@@ -110,6 +110,29 @@
         gap: 8px;
     }
 
+    /* 제목 아이콘: 제목보다 한 단계 흐린 단색 선 아이콘 (빠른 스쿼드 제작만 주황) */
+    .sm-ico {
+        width: 1.1em;
+        height: 1.1em;
+        margin-right: 5px;
+        vertical-align: -0.2em;
+        flex-shrink: 0;
+        color: #6b7280;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    [data-theme="dark"] .sm-ico {
+        color: #94a3b8;
+    }
+
+    .sm-ico.sm-ico-quick {
+        color: #D97757;
+    }
+
     .sm-quick-label {
         font-size: 0.9rem;
         font-weight: 700;
@@ -157,16 +180,36 @@
         background: var(--hover-bg);
     }
 
-    .sm-btn-tier {
-        border-left: 3px solid #14944a;
+    /* 빠른 스쿼드 제작 버튼: 왼쪽 색 띠 대신 기능별 색 아이콘으로 구분 */
+    .sm-btn-tier .sm-qb-ico {
+        color: #14944a;
     }
 
-    .sm-btn-ranker {
-        border-left: 3px solid #c0392b;
+    .sm-btn-ranker .sm-qb-ico {
+        color: #c0392b;
     }
 
-    .sm-btn-owner {
-        border-left: 3px solid #1f5fa8;
+    .sm-btn-owner .sm-qb-ico {
+        color: #1f5fa8;
+    }
+
+    [data-theme="dark"] .sm-btn-tier .sm-qb-ico {
+        color: #22b35e;
+    }
+
+    [data-theme="dark"] .sm-btn-ranker .sm-qb-ico {
+        color: #e05a4a;
+    }
+
+    [data-theme="dark"] .sm-btn-owner .sm-qb-ico {
+        color: #4a8fe0;
+    }
+
+    .sm-qb-ico {
+        margin-right: 0;
+        width: 15px;
+        height: 15px;
+        vertical-align: middle;
     }
 
     /* 버튼 앞 번호 배지 */
@@ -2470,12 +2513,15 @@
     }
 
     /* 커뮤니티 칸 표시: 제목만 커뮤니티 보라색 */
-    .sm-cm-label {
-        color: #8b8ff5;
+    /* 팀평 요청 글자: 다른 페이지와 같은 글자용 강조색 */
+    .sm-cm-label,
+    .sm-cm-item .k {
+        color: #8b96e0;
     }
 
-    html:not([data-theme="dark"]) .sm-cm-label {
-        color: #6366f1;
+    html:not([data-theme="dark"]) .sm-cm-label,
+    html:not([data-theme="dark"]) .sm-cm-item .k {
+        color: #4c58a8;
     }
 
     /* 호버: 그 줄만 둥근 옅은 배경 + 썸네일 살짝 확대 (밑줄·색 변경 없음) */
@@ -2557,7 +2603,6 @@
 
     .sm-cm-item .k {
         flex-shrink: 0;
-        color: var(--primary-color);
         font-weight: 700;
     }
 
@@ -2742,7 +2787,7 @@
 
     .sm-bench-empty .lbl {
         margin-top: 3px;
-        font-size: 0.6rem;
+        font-size: 11px;
         font-weight: 700;
     }
 
@@ -2974,7 +3019,7 @@
         }
 
         .sm-bench-empty .lbl {
-            font-size: 0.5rem;
+            font-size: 10px;   /* 좁은 교체 칸에서도 읽히게 (8px → 10px) */
         }
 
         .sm-info-btn {
@@ -3492,10 +3537,10 @@
 <div class="sm-container">
 
     <!-- 미니 티어리스트 (PC 전용: 왼쪽 빈 공간에 붙이고, 좁으면 왼쪽 탭을 눌러 서랍으로 열기) -->
-    <button type="button" class="mtl-tab" id="mtl-tab" onclick="mtlOpenDrawer()">📊 티어리스트</button>
+    <button type="button" class="mtl-tab" id="mtl-tab" onclick="mtlOpenDrawer()"><svg class="sm-ico" aria-hidden="true"><use href="#smi-chart"></use></svg>티어리스트</button>
     <aside class="mtl-panel" id="mtl-panel" aria-label="카드 티어리스트">
         <div class="mtl-head">
-            <span class="mtl-title">📊 티어리스트 추천픽</span>
+            <span class="mtl-title"><svg class="sm-ico" aria-hidden="true"><use href="#smi-chart"></use></svg>티어리스트 추천픽</span>
             <button type="button" class="mtl-fold" id="mtl-fold" aria-expanded="false">펼치기 ▼</button>
             <button type="button" class="mtl-close" onclick="mtlCloseDrawer()" aria-label="닫기">✕</button>
         </div>
@@ -3525,11 +3570,28 @@
     <div class="sm-side">
         <!-- 도구 묶음 (모바일: 위쪽 2열 / PC: 오른쪽 패널) -->
         <div class="sm-tools" style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+            <!-- 제목 아이콘 (단색 선 아이콘, 홈·티어리스트와 같은 계열) -->
+            <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+                <defs>
+                    <symbol id="smi-sparkles" viewBox="0 0 24 24"><path d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2-2a2 2 0 0 1-2-2a2 2 0 0 1-2 2zm0-12a2 2 0 0 1 2 2a2 2 0 0 1 2-2a2 2 0 0 1-2-2a2 2 0 0 1-2 2zM9 18a6 6 0 0 1 6-6a6 6 0 0 1-6-6a6 6 0 0 1-6 6a6 6 0 0 1 6 6z"/></symbol>
+                    <symbol id="smi-folder" viewBox="0 0 24 24"><path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2"/></symbol>
+                    <symbol id="smi-upload" viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 9l5-5l5 5M12 4v12"/></symbol>
+                    <symbol id="smi-message" viewBox="0 0 24 24"><path d="M3 20l1.3-3.9c-2.324-3.437-1.426-7.872 2.1-10.374c3.526-2.501 8.59-2.296 11.845.48c3.255 2.777 3.695 7.266 1.029 10.501c-2.666 3.235-7.615 4.215-11.574 2.293L3 20"/></symbol>
+                    <symbol id="smi-bolt" viewBox="0 0 24 24"><path d="M13 3v7h6l-8 11v-7H5l8-11"/></symbol>
+                    <symbol id="smi-stadium" viewBox="0 0 24 24"><path d="M4 12c0 1.657 3.582 3 8 3s8-1.343 8-3s-3.582-3-8-3s-8 1.343-8 3M4 12v7c0 .94 2.51 1.785 6 2v-3h4v3c3.435-.225 6-1.07 6-2v-7M15 6h4V3h-4v7M7 6h4V3H7v7"/></symbol>
+                    <symbol id="smi-link" viewBox="0 0 24 24"><path d="M9 15l6-6M11 6l.463-.536a5 5 0 0 1 7.071 7.072L18 13M13 18l-.397.534a5.068 5.068 0 0 1-7.127 0a4.972 4.972 0 0 1 0-7.071L6 11"/></symbol>
+                    <symbol id="smi-wand" viewBox="0 0 24 24"><path d="M6 21l15-15l-3-3L3 18l3 3M15 6l3 3M9 3a2 2 0 0 0 2 2a2 2 0 0 0-2 2a2 2 0 0 0-2-2a2 2 0 0 0 2-2M19 13a2 2 0 0 0 2 2a2 2 0 0 0-2 2a2 2 0 0 0-2-2a2 2 0 0 0 2-2"/></symbol>
+                    <symbol id="smi-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10M17 4v8a5 5 0 0 1-10 0V4M3 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0M17 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/></symbol>
+                    <symbol id="smi-usersearch" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0M6 21v-2a4 4 0 0 1 4-4h1.5M15 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0M20.2 20.2L22 22"/></symbol>
+                    <symbol id="smi-chart" viewBox="0 0 24 24"><path d="M3 13a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM15 9a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1zM9 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/></symbol>
+                </defs>
+            </svg>
+
             <!-- 빠른 스쿼드 제작 -->
             <div class="sm-quick-vertical"
                 style="border: 1.5px solid #D97757; box-shadow: 0 0 8px rgba(217,119,87,0.25);">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span class="sm-quick-label">✨ 빠른 스쿼드 제작</span>
+                    <span class="sm-quick-label"><svg class="sm-ico sm-ico-quick" aria-hidden="true"><use href="#smi-sparkles"></use></svg>빠른 스쿼드 제작</span>
                     <button onclick="openQuickGuide()" style="background:none; border:1px solid var(--border-color);
         border-radius:50%; width:20px; height:20px; font-size:0.75rem; cursor:pointer;
         color:var(--text-muted); line-height:1; padding:0; font-style:italic; font-weight:700;"
@@ -3537,26 +3599,26 @@
                 </div>
                 <button class="sm-btn sm-btn-tier"
                     onclick="if (typeof gtag === 'function') gtag('event', 'squad_quick_click', { feature: 'autofill' }); autoFillByTier()">
-
+                    <svg class="sm-ico sm-qb-ico" aria-hidden="true"><use href="#smi-wand"></use></svg>
                     <span class="btn-full">픽률 자동 완성</span>
                     <span class="btn-short">픽률 자동 완성</span>
                 </button>
                 <button class="sm-btn sm-btn-ranker"
                     onclick="if (typeof gtag === 'function') gtag('event', 'squad_quick_click', { feature: 'ranker' }); loadRankerSquad()">
-
+                    <svg class="sm-ico sm-qb-ico" aria-hidden="true"><use href="#smi-trophy"></use></svg>
                     <span class="btn-full">랭커 스쿼드 조회</span>
                     <span class="btn-short">랭커 스쿼드</span>
                 </button>
                 <button class="sm-btn sm-btn-owner"
                     onclick="if (typeof gtag === 'function') gtag('event', 'squad_quick_click', { feature: 'owner' }); openOwnerSearch()">
-
+                    <svg class="sm-ico sm-qb-ico" aria-hidden="true"><use href="#smi-usersearch"></use></svg>
                     <span class="btn-full">구단주명 검색</span>
                     <span class="btn-short">구단주명 검색</span>
                 </button>
             </div>
             <!-- 묶음 1: 관리하기 -->
             <div class="sm-manage">
-                <div class="sm-box-title"><span class="sm-quick-label">🗂️ 관리하기</span></div>
+                <div class="sm-box-title"><span class="sm-quick-label"><svg class="sm-ico" aria-hidden="true"><use href="#smi-folder"></use></svg>관리하기</span></div>
                 <div class="sm-box-btns">
                     <button class="sm-manage-btn" onclick="saveSquad()">저장하기</button>
                     <button class="sm-manage-btn" onclick="loadSquadList()">불러오기</button>
@@ -3565,7 +3627,7 @@
             </div>
             <!-- 묶음 2: 내보내기 -->
             <div class="sm-export">
-                <div class="sm-box-title sm-export-title"><span class="sm-quick-label">📤 내보내기</span></div>
+                <div class="sm-box-title sm-export-title"><span class="sm-quick-label"><svg class="sm-ico" aria-hidden="true"><use href="#smi-upload"></use></svg>내보내기</span></div>
                 <div class="sm-box-btns sm-export-btns">
                     <button class="sm-manage-btn" id="write-btn" onclick="writeSquadPost()">글쓰기</button>
                     <button class="sm-manage-btn" id="capture-btn" onclick="captureSquad()">캡처하기</button>
@@ -3717,21 +3779,21 @@
         </div>
 
         <div class="sm-tc-block">
-            <div class="sm-tc-section-title">⚡ 강화 팀컬러</div>
+            <div class="sm-tc-section-title"><svg class="sm-ico" aria-hidden="true"><use href="#smi-bolt"></use></svg>강화 팀컬러</div>
             <div id="tc-body">
                 <div class="sm-tc-empty">강화 팀컬러 효과가 자동 표시됩니다.</div>
             </div>
         </div>
 
         <div class="sm-tc-block">
-            <div class="sm-tc-section-title">🏟️ 소속 팀컬러</div>
+            <div class="sm-tc-section-title"><svg class="sm-ico" aria-hidden="true"><use href="#smi-stadium"></use></svg>소속 팀컬러</div>
             <div id="tc-club-body">
                 <div class="sm-tc-empty">국가 및 클럽 팀컬러 효과가 자동 표시됩니다.</div>
             </div>
         </div>
 
         <div class="sm-tc-block">
-            <div class="sm-tc-section-title">🤝 특성 팀컬러</div>
+            <div class="sm-tc-section-title"><svg class="sm-ico" aria-hidden="true"><use href="#smi-link"></use></svg>특성 팀컬러</div>
             <div id="tc-trait-body">
                 <div class="sm-tc-empty">현역 케미, 특정 조합과 같은 팀컬러가 자동 표시됩니다.</div>
             </div>
@@ -6983,7 +7045,7 @@
             box.innerHTML = `
                 <div class="sm-cm-box">
                     <div class="sm-cm-head">
-                        <span class="sm-quick-label sm-cm-label">💬 최근 팀평 요청</span>
+                        <span class="sm-quick-label sm-cm-label"><svg class="sm-ico" aria-hidden="true"><use href="#smi-message"></use></svg>최근 팀평 요청</span>
                         <a class="sm-cm-more" href="/community?category=${encodeURIComponent('스쿼드')}"${pcTarget}>더보기 ›</a>
                     </div>
                     ${posts.map(p => `
@@ -6996,7 +7058,7 @@
             // 모바일 띠 (끝에 첫 줄을 한 번 더 붙여 끊김 없이 돌게)
             const items = posts.map(p => `
                 <a class="sm-cm-item" href="/community/post/${p.id}" data-cm="mobile">
-                    <span class="k">💬 팀평 요청</span>
+                    <span class="k"><svg class="sm-ico" aria-hidden="true"><use href="#smi-message"></use></svg>팀평 요청</span>
                     <span class="t">${esc(p.title)}</span>
                     ${p.comments ? `<span class="sm-cm-cmt">[${p.comments}]</span>` : ''}
                     <span class="go">›</span>
