@@ -44,8 +44,12 @@
     }
 
     .db-tab.active {
-        color: var(--primary-color);
+        color: #4c58a8;   /* 글자는 대비 4.5:1 이상 톤 (홈과 같은 글자용 강조색), 밑줄은 대표색 */
         border-bottom: 3px solid var(--primary-color);
+    }
+
+    [data-theme="dark"] .db-tab.active {
+        color: #8b96e0;
     }
 
     /* 검색 페이지 전용 스타일만 */
@@ -116,6 +120,29 @@
         background: var(--bg-main);
         transition: all 0.3s;
         display: block;
+    }
+
+    /* 시즌 목록 접기 (모바일만): 12줄만 보이고 나머지는 '전체 시즌 보기'로 */
+    #seasonSelector.season-collapsed .season-extra {
+        display: none;
+    }
+
+    .season-more-btn {
+        display: block;
+        width: 100%;
+        margin: -12px 0 20px;
+        padding: 9px 0;
+        border-radius: 10px;
+        border: 1px solid var(--border-color);
+        background: transparent;
+        color: var(--text-secondary);
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .season-more-btn:hover {
+        background: var(--hover-bg);
     }
 
     .season-item.selected .season-img {
@@ -643,7 +670,7 @@
     }
 
     .add-to-basket-btn .btn-text {
-        font-size: 10px;
+        font-size: 11px;
         font-weight: 600;
         line-height: 1.1;
     }
@@ -1096,9 +1123,9 @@
         }
 
         .player-info>div:last-child>span:first-child {
-            width: 16px !important;
-            height: 16px !important;
-            font-size: 9px !important;
+            width: 20px !important;
+            height: 22px !important;
+            font-size: 11px !important;
         }
 
         .player-info>div:last-child>span[style*="margin: 0 5px"] {
@@ -1130,7 +1157,7 @@
         }
 
         .add-to-basket-btn .btn-text {
-            font-size: 0.6rem;
+            font-size: 11px;
         }
 
         .overall-badge {
@@ -1274,6 +1301,13 @@
             font-size: 0.72rem;
             padding: 4px 8px;
         }
+
+        /* 좌우 여백: 공통 8px + 6px = 14px (홈과 같게, 화면 끝 스와이프와 겹치지 않게) */
+        #searchForm,
+        #section-results {
+            padding-left: 6px;
+            padding-right: 6px;
+        }
     }
 
     @media (max-width: 480px) {
@@ -1311,12 +1345,13 @@
             gap: 4px !important;
         }
 
+        /* 포지션·오버롤은 카드의 핵심 정보라 작은 폰에서도 0.85rem 유지 */
         .player-header>div>span {
-            font-size: 0.7rem !important;
+            font-size: 0.85rem !important;
         }
 
         .player-header>div strong {
-            font-size: 0.7rem !important;
+            font-size: 0.85rem !important;
         }
 
         .player-info {
@@ -1329,9 +1364,9 @@
         }
 
         .player-info>div:last-child>span:first-child {
-            width: 16px !important;
-            height: 18px !important;
-            font-size: 9px !important;
+            width: 20px !important;
+            height: 22px !important;
+            font-size: 11px !important;
         }
 
         .add-to-basket-btn {
@@ -2391,6 +2426,75 @@
         container.classList.remove('db-animate');
         if (animate) { void container.offsetWidth; container.classList.add('db-animate'); }
     }
+
+    // ===== 시즌 목록 접기 (모바일만): 12줄만 보이고 나머지는 '전체 시즌 보기'로 =====
+    //   (새 시즌이 늘어도 줄 수 기준이라 자동으로 맞춰짐)
+    (function () {
+        const box = document.getElementById('seasonSelector');
+        if (!box) return;
+        const items = Array.from(box.querySelectorAll('.season-item'));
+        if (!items.length) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'season-more-btn';
+        box.after(btn);
+        let expanded = false;
+        let userCollapsed = false;   // 직접 접었으면 선택된 숨은 시즌이 있어도 다시 펼치지 않음
+
+        function firstRowCount() {
+            items.forEach(it => it.classList.remove('season-extra'));
+            const top0 = items[0].getBoundingClientRect().top;
+            let n = 0;
+            for (const it of items) {
+                if (Math.abs(it.getBoundingClientRect().top - top0) < 3) n++;
+                else break;
+            }
+            return n || 1;
+        }
+
+        function refresh() {
+            // 뒤쪽(숨은) 시즌이 선택된 채로 돌아오면 자동으로 펼쳐서 보여줌
+            if (!expanded && !userCollapsed &&
+                items.some(it => it.classList.contains('season-extra') && it.classList.contains('selected'))) {
+                expanded = true;
+            }
+            box.classList.toggle('season-collapsed', !expanded);
+            const selected = items.filter(it => it.classList.contains('selected')).length;
+            btn.textContent = expanded
+                ? '시즌 접기 ▴'
+                : `전체 시즌 보기 (${items.length}개)` + (selected ? ` · ${selected}개 선택됨` : '') + ' ▾';
+        }
+
+        function layout() {
+            // PC는 전부 표시, 모바일만 12줄(인기 시즌까지)만 보이고 접기
+            const limit = window.innerWidth <= 768 ? firstRowCount() * 12 : Infinity;
+            if (limit === Infinity) items.forEach(it => it.classList.remove('season-extra'));
+            items.forEach((it, i) => it.classList.toggle('season-extra', i >= limit));
+            btn.style.display = items.length > limit ? '' : 'none';
+            refresh();
+        }
+
+        btn.addEventListener('click', () => {
+            expanded = !expanded;
+            userCollapsed = !expanded;
+            refresh();
+            if (typeof gtag === 'function') gtag('event', 'search_season_more', { action: expanded ? 'expand' : 'collapse' });
+        });
+
+        // 시즌 선택이 바뀌면(클릭·검색 조건 복원·뒤로 가기) 버튼 문구와 펼침 상태 갱신
+        const observer = new MutationObserver(refresh);
+        items.forEach(it => observer.observe(it, { attributes: true, attributeFilter: ['class'] }));
+
+        let lastWidth = window.innerWidth, resizeTimer = null;
+        window.addEventListener('resize', () => {
+            if (window.innerWidth === lastWidth) return;
+            lastWidth = window.innerWidth;
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(layout, 150);
+        });
+
+        layout();
+    })();
 </script>
 
 <div id="comparisonBar" class="comparison-bar">

@@ -1832,7 +1832,8 @@
                 return;
             }
 
-            if (containerLeft > 220) {
+            // 배너(250px)가 본문을 덮지 않을 만큼 왼쪽 여백이 있을 때만 표시 (배너 너비 + 여유 20px)
+            if (containerLeft >= 250 + 20) {
                 banner.style.display = 'block';
                 banner.style.position = 'absolute';
                 banner.style.top = bannerTop + 'px';
