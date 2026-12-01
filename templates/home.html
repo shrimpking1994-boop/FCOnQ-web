@@ -15,11 +15,9 @@
     }
 
     /* ===== 검색 영역 ===== */
+    /* 검색창: 바깥 상자 없이 입력창만 (주인공 구역만 상자로 → 위계) */
     .home-search {
-        background: var(--bg-secondary);
-        border: 1px solid var(--border-color);
-        border-radius: 15px;
-        padding: 16px 20px;
+        padding: 8px 0 0;
         text-align: center;
     }
 
@@ -107,7 +105,7 @@
         }
 
         .home-search {
-            padding: 12px 10px;
+            padding: 4px 0 0;
         }
 
         .home-search-input {
@@ -164,6 +162,25 @@
         font-size: 0.75rem;
         font-weight: 500;
         margin-left: 6px;
+    }
+
+    /* 구역 제목 아이콘: 제목보다 한 단계 흐린 단색 선 아이콘 (이모지 대신) */
+    .home-card-ico {
+        width: 17px;
+        height: 17px;
+        margin-right: 6px;
+        vertical-align: -3px;
+        color: #6b7280;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex-shrink: 0;
+    }
+
+    [data-theme="dark"] .home-card-ico {
+        color: #94a3b8;
     }
 
     .home-card-more {
@@ -565,11 +582,17 @@
     .home-bottom {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 16px;
+        gap: 32px;
+        margin-top: 12px;
     }
 
+    /* 하단 3칸은 곁들여 읽는 구역: 상자 없이 제목 선 + 목록만 */
     .home-bottom .home-card {
         min-width: 0;
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        padding: 16px 4px 0;
     }
 
     .home-list-row {
@@ -689,6 +712,10 @@
         .home-bottom {
             grid-template-columns: 1fr;
             gap: 0;
+        }
+
+        .home-bottom .home-card {
+            margin-top: 20px;
         }
     }
 
@@ -1150,10 +1177,21 @@
         </form>
     </section>
 
+    <!-- 구역 제목 아이콘 (단색 선 아이콘, 글자색을 따라감) -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs>
+            <symbol id="hi-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10M17 4v8a5 5 0 0 1-10 0V4M3 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0M17 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/></symbol>
+            <symbol id="hi-field" viewBox="0 0 24 24"><path d="M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0M3 9h3v6H3zM18 9h3v6h-3zM5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM12 5v14"/></symbol>
+            <symbol id="hi-message" viewBox="0 0 24 24"><path d="M3 20l1.3-3.9c-2.324-3.437-1.426-7.872 2.1-10.374c3.526-2.501 8.59-2.296 11.845.48c3.255 2.777 3.695 7.266 1.029 10.501c-2.666 3.235-7.615 4.215-11.574 2.293L3 20"/></symbol>
+            <symbol id="hi-star" viewBox="0 0 24 24"><path d="M12 17.75l-6.172 3.245l1.179-6.873l-5-4.867l6.9-1l3.086-6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/></symbol>
+            <symbol id="hi-tool" viewBox="0 0 24 24"><path d="M7 10h3V7L6.5 3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1-3 3l-6-6a6 6 0 0 1-8-8L7 10"/></symbol>
+        </defs>
+    </svg>
+
     <!-- 인기 팀컬러 -->
     <section class="home-card">
         <div class="home-card-head">
-            <div class="home-card-title">🏆 인기 팀컬러 TOP 10<span class="home-card-date" id="homeTcDate"></span></div>
+            <div class="home-card-title"><svg class="home-card-ico" aria-hidden="true"><use href="#hi-trophy"></use></svg>인기 팀컬러 TOP 10<span class="home-card-date" id="homeTcDate"></span></div>
             <a class="home-card-more" href="/tierlist?tab=card">더보기 →</a>
         </div>
         <div class="home-tile-grid home-tc-grid" id="homeTeamcolorList">
@@ -1165,7 +1203,7 @@
     <!-- 구단가치별 랭커 스쿼드 -->
     <section class="home-card">
         <div class="home-card-head">
-            <div class="home-card-title">⚽ 구단가치별 랭커 스쿼드<span class="home-card-date" id="homeSquadDate"></span></div>
+            <div class="home-card-title"><svg class="home-card-ico" aria-hidden="true"><use href="#hi-field"></use></svg>구단가치별 랭커 스쿼드<span class="home-card-date" id="homeSquadDate"></span></div>
             <a class="home-card-more" href="/squad_maker">스쿼드 메이커 →</a>
         </div>
         <div class="home-squad-filter">
@@ -1201,7 +1239,7 @@
     <div class="home-bottom">
         <section class="home-card">
             <div class="home-card-head">
-                <div class="home-card-title">💬 커뮤니티 최신글</div>
+                <div class="home-card-title"><svg class="home-card-ico" aria-hidden="true"><use href="#hi-message"></use></svg>커뮤니티 최신글</div>
                 <a class="home-card-more" href="/community">더보기 →</a>
             </div>
             <div id="homeCommunityList">
@@ -1211,7 +1249,7 @@
 
         <section class="home-card">
             <div class="home-card-head">
-                <div class="home-card-title">⭐ 최근 선수 후기</div>
+                <div class="home-card-title"><svg class="home-card-ico" aria-hidden="true"><use href="#hi-star"></use></svg>최근 선수 후기</div>
             </div>
             <div id="homeReviewList">
                 <div class="home-empty">불러오는 중이에요.</div>
@@ -1220,7 +1258,7 @@
 
         <section class="home-card">
             <div class="home-card-head">
-                <div class="home-card-title">🛠️ 업데이트</div>
+                <div class="home-card-title"><svg class="home-card-ico" aria-hidden="true"><use href="#hi-tool"></use></svg>업데이트</div>
                 <a class="home-card-more" href="/community?category=업데이트">더보기 →</a>
             </div>
             <div id="homeUpdateList">

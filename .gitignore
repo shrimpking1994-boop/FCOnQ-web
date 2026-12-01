@@ -32,3 +32,5 @@ Thumbs.db
 
 # Claude Code (local only)
 CLAUDE.md
+.claude/skills/
+.impeccable/
