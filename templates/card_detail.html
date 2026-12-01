@@ -28,6 +28,81 @@
 
 {% block content %}
 <style>
+    /* 위쪽 버튼 3개 (뒤로 가기 · 공유하기 · 선수 후기) */
+    .cd-top-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        margin: 15px 0 10px;
+    }
+
+    .cd-top-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 9px 16px;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-secondary);
+        color: var(--text-primary);
+        font-size: 0.9rem;
+        font-weight: 600;
+        line-height: 1.2;
+        text-decoration: none;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 0.2s;
+    }
+
+    .cd-top-btn:hover {
+        background: var(--hover-bg);
+        color: var(--text-primary);
+    }
+
+    .cd-top-ico {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+        color: #6b7280;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    [data-theme="dark"] .cd-top-ico {
+        color: #94a3b8;
+    }
+
+    .cd-top-count {
+        font-weight: 700;
+        color: #4c58a8;
+    }
+
+    [data-theme="dark"] .cd-top-count {
+        color: #8b96e0;
+    }
+
+    @media (max-width: 768px) {
+        .cd-top-bar {
+            margin: 8px 0 8px;
+            gap: 6px;
+        }
+
+        .cd-top-btn {
+            padding: 7px 11px;
+            font-size: 0.8rem;
+            gap: 5px;
+        }
+
+        .cd-top-ico {
+            width: 14px;
+            height: 14px;
+        }
+    }
+
     .back-btn {
         background: var(--bg-main);
         color: var(--primary-color);
@@ -315,8 +390,12 @@
     }
 
     .cd-tab.active {
-        color: var(--primary-color);
+        color: #4c58a8;   /* 글자는 대비 4.5:1 이상 톤 (선수 DB와 같은 글자용 강조색), 밑줄은 대표색 */
         border-bottom-color: var(--primary-color);
+    }
+
+    [data-theme="dark"] .cd-tab.active {
+        color: #8b96e0;
     }
 
     .cd-tab-count {
@@ -880,7 +959,7 @@
 
         /* 포지션 이름 크기 */
         .position-table>div>div:first-child {
-            font-size: 10px !important;
+            font-size: 11px !important;
         }
 
         /* 포지션 오버롤 크기 */
@@ -1045,19 +1124,17 @@
     }
 </style>
 
-<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-    <a href="javascript:history.back()" class="back-btn"
-        style="display: inline-block; border: 2px solid #667eea; border-radius: 8px; color: var(--text-primary); text-decoration: none; transition: all 0.3s;">
-        ← 뒤로 가기
+{% set top_review_count = (reviews or [])|selectattr('parent_comment_id', 'none')|rejectattr('is_deleted')|list|length %}
+<!-- 위쪽 버튼 3개: 한 가지 모양으로 통일 (단색 선 아이콘, 홈과 같은 계열) -->
+<div class="cd-top-bar">
+    <a href="javascript:history.back()" class="cd-top-btn">
+        <svg class="cd-top-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M5 12l6 6M5 12l6-6"/></svg>뒤로 가기
     </a>
-    <button onclick="shareCard()"
-        style="background:var(--bg-secondary); color:var(--text-primary); border:1px solid rgba(128,128,128,0.4); border-radius:8px; padding:10px 20px; font-weight:600; cursor:pointer; transition:opacity 0.2s;"
-        onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">
-        🔗 공유하기
+    <button type="button" class="cd-top-btn" onclick="shareCard()">
+        <svg class="cd-top-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6-6M11 6l.463-.536a5 5 0 0 1 7.071 7.072L18 13M13 18l-.397.534a5.068 5.068 0 0 1-7.127 0a4.972 4.972 0 0 1 0-7.071L6 11"/></svg>공유하기
     </button>
-    <a href="#review" class="back-btn" onclick="switchMainTab('review', true); return false;"
-        style="display: inline-block; border: 2px solid #667eea; border-radius: 8px; color: var(--text-primary); text-decoration: none; transition: all 0.3s;">
-        선수 후기 ↓
+    <a href="#review" class="cd-top-btn" onclick="switchMainTab('review', true); return false;">
+        <svg class="cd-top-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l1.3-3.9c-2.324-3.437-1.426-7.872 2.1-10.374c3.526-2.501 8.59-2.296 11.845.48c3.255 2.777 3.695 7.266 1.029 10.501c-2.666 3.235-7.615 4.215-11.574 2.293L3 20"/></svg>선수 후기 <span class="cd-top-count">{{ top_review_count }}</span>
     </a>
 </div>
 
@@ -1933,7 +2010,8 @@
         else if (value >= 100) color = '#9966FF';
         else if (value >= 90) color = '#5599FF';
         else if (value >= 80) color = '#66CCFF';
-        else if (value >= 70) color = '#4A4A4A';
+        // 70대: 라이트는 진한 회색, 다크는 배경에 묻히지 않게 밝은 회색 (60대 #999보다 밝게)
+        else if (value >= 70) color = document.documentElement.getAttribute('data-theme') === 'dark' ? '#C8C8C8' : '#4A4A4A';
         else color = '#999999';
 
         element.style.color = color;
@@ -1941,6 +2019,8 @@
 
     saveOriginalStats();
     applyInitialColors();
+    // 테마를 바꾸면 70대 색도 그 테마에 맞게 다시 칠하기
+    new MutationObserver(applyInitialColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
     document.getElementById('enhanceLevel').addEventListener('change', function () {
         const lv = parseInt(this.value);
@@ -1968,6 +2048,7 @@
             document.getElementById('btnTrend').classList.remove('active');
             document.querySelector('.price-table').style.display = 'block';
             document.getElementById('trendSection').style.display = 'none';
+            scrollPriceToHigh();
         } else {
             document.getElementById('btnCurrentPrice').classList.remove('active');
             document.getElementById('btnTrend').classList.add('active');
@@ -2052,10 +2133,18 @@
         // 주소 끝에 #review를 붙여서 새로고침·공유·뒤로 가기 시에도 후기 탭 유지
         history.replaceState(null, '', location.pathname + location.search + (tab === 'review' ? '#review' : ''));
         if (scroll) document.getElementById('cd-tabs').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (tab === 'info') scrollPriceToHigh();
+    }
+
+    // 시세 현재가: 1~7강은 잘 안 보니 처음부터 맨 아래(금카·고강)가 보이게 표 안쪽을 내려 둠
+    function scrollPriceToHigh() {
+        const table = document.querySelector('.price-table');
+        if (table && table.offsetParent !== null) table.scrollTop = table.scrollHeight;
     }
 
     document.addEventListener('DOMContentLoaded', function () {
         if (location.hash === '#review') switchMainTab('review', true);
+        else scrollPriceToHigh();
     });
 
     // ===== 선수 후기 =====
