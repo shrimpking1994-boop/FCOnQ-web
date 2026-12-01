@@ -2660,6 +2660,24 @@
     const seasonLogos = {{ season_logos | tojson }};
     const formationLogos = {{ formation_logos | tojson }};
 
+    // 주소창에 지금 보는 탭을 반영 → 주소창에서 복사해 공유해도 같은 탭으로 열림 (뒤로가기 기록은 안 쌓임)
+    function syncTabUrl() {
+        try {
+            const active = document.querySelector('.tab-content.active');
+            if (!active) return;
+            const tab = active.id.replace('tab-', '');
+            const q = new URLSearchParams();
+            q.set('tab', tab);
+            if (tab === 'card') {
+                if (cardView === 'pos') q.set('view', 'pos');
+                if (cardBucket) q.set('gd', cardBucket);
+            } else if (tab === 'trait' && newTraitPos !== 'ST') {
+                q.set('pos', newTraitPos);
+            }
+            history.replaceState(history.state, '', location.pathname + '?' + q.toString());
+        } catch (e) { }
+    }
+
     function switchTab(tab) {
         // 탭 콘텐츠 전환
         document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
@@ -2671,6 +2689,7 @@
 
         // 현재 탭 저장
         localStorage.setItem('lastTab', tab);
+        syncTabUrl();
         if (typeof cmpRefresh === 'function') cmpRefresh();
 
         // GA: 탭 클릭 기록
@@ -3057,6 +3076,7 @@
             }
             loadCardTierlist();
         }
+        syncTabUrl();
         if (typeof gtag === 'function') {
             gtag('event', 'tierlist_gd_bucket', { bucket: btn.textContent.trim() });
         }
@@ -3232,6 +3252,7 @@
         document.getElementById('cardTierlistWrap').style.display = view === 'pos' ? 'none' : '';
         document.getElementById('cardPosWrap').style.display = view === 'pos' ? '' : 'none';
         try { localStorage.setItem('cardView', view); } catch (e) { }
+        if (!silent) syncTabUrl();
         const shownWrap = document.getElementById(view === 'pos' ? 'cardPosWrap' : 'cardTierlistWrap');
         if (shownWrap.dataset.dateText) document.getElementById('cardInfoDate').textContent = shownWrap.dataset.dateText;
         if (!silent && typeof gtag === 'function') gtag('event', 'tierlist_card_view', { view: view, method: method || 'click' });
@@ -3604,6 +3625,7 @@
 
     function switchNtPos(pos, btn) {
         newTraitPos = pos;
+        syncTabUrl();
         document.querySelectorAll('.nt-pos-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         renderNewTraitStats();

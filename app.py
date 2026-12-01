@@ -2893,6 +2893,18 @@ def tierlist():
     if tab_param == 'card' and tc_param:
         og_title = f"FCOnQ : {tc_param} 선수 티어리스트"
         og_description = "포지션별 랭커 사용률 순위"
+    elif tab_param == 'card' and request.args.get('view') == 'pos':
+        og_title = "FCOnQ : 포지션별 선수 티어리스트"
+        og_description = "포지션별 랭커 사용률 순위"
+    elif tab_param == 'card':
+        og_title = "FCOnQ : 선수 티어리스트"
+        og_description = "팀컬러별 랭커 사용 선수 순위"
+    elif tab_param == 'teamcolor':
+        og_title = "FCOnQ : 팀컬러 티어리스트"
+        og_description = "랭커 팀컬러 사용률 순위"
+    elif tab_param == 'keyboard':
+        og_title = "FCOnQ : 키보드 티어리스트"
+        og_description = "키보드 · 패드 랭커 비율 · 팀컬러 · 포메이션"
     elif tab_param == 'trait':
         og_title = "FCOnQ : 신규 특성 티어리스트"
         og_description = "포지션별 신규 특성 사용률 순위"
