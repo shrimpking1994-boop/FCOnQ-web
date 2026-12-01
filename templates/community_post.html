@@ -429,7 +429,9 @@
     }
 
     .pv-wrap {
-        --pv-accent: #6366f1;
+        /* 사이트 대표색 (배경·테두리) + 글자용 강조색 (대비 4.5:1 이상) */
+        --pv-accent: #5865b8;
+        --pv-accent-text: #4c58a8;
         max-width: 1000px;
         margin: 16px auto 0;
         padding: 0 20px;
@@ -454,7 +456,7 @@
         display: inline-block;
         font-size: 0.8rem;
         font-weight: 600;
-        color: var(--pv-accent);
+        color: var(--pv-accent-text);
         text-decoration: none;
         margin-bottom: 6px;
     }
@@ -543,14 +545,19 @@
     }
 
     .pv-btn-write {
-        background: #059669;
-        border-color: #059669;
+        background: #047857;   /* 목록 글쓰기 버튼과 같은 진한 초록 */
+        border-color: #047857;
         color: #fff;
         font-weight: 600;
     }
 
+    /* 댓글 입력칸 안내 글자: 다크에서 너무 흐리지 않게 */
+    [data-theme="dark"] .pv-input::placeholder {
+        color: #8f8f8f;
+    }
+
     .pv-btn-write:hover {
-        background: #047857;
+        background: #065f46;
         color: #fff;
     }
 
@@ -644,8 +651,12 @@
         border-radius: 6px;
     }
 
+    [data-theme="dark"] .pv-wrap {
+        --pv-accent-text: #8b96e0;
+    }
+
     .post-content a {
-        color: var(--pv-accent);
+        color: var(--pv-accent-text);
         text-decoration: underline;
     }
 
@@ -731,7 +742,7 @@
         bottom: 0;
         width: 100%;
         height: 0;
-        background: rgba(99, 102, 241, 0.16);
+        background: rgba(88, 101, 184, 0.16);
         transition: height 0.5s ease;
     }
 
@@ -782,7 +793,7 @@
     }
 
     .pv-rate-btn.mine::before {
-        background: rgba(99, 102, 241, 0.3);
+        background: rgba(88, 101, 184, 0.3);
     }
 
     .pv-rate-total {
@@ -833,11 +844,11 @@
     .pv-like:hover,
     .pv-like.voted {
         border-color: var(--pv-accent);
-        background: rgba(99, 102, 241, 0.1);
+        background: rgba(88, 101, 184, 0.1);
     }
 
     .pv-like.voted .pv-vote-n {
-        color: var(--pv-accent);
+        color: var(--pv-accent-text);
     }
 
     .pv-dislike:hover,
@@ -899,7 +910,7 @@
 
     .pv-cmt.is-op {
         box-shadow: inset 3px 0 0 var(--pv-accent);
-        background: rgba(99, 102, 241, 0.07);
+        background: rgba(88, 101, 184, 0.07);
         margin-left: -28px;
         margin-right: -28px;
         padding-left: 28px;
@@ -929,7 +940,7 @@
     }
 
     .pv-cmt.is-op .pv-cmt-who strong {
-        color: var(--pv-accent);
+        color: var(--pv-accent-text);
     }
 
     /* 알림으로 이동한 댓글 강조 */

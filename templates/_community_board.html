@@ -19,11 +19,11 @@
             <a href="/community{% if category and not is_update %}?category={{ category | urlencode }}{% endif %}"
                 class="cm-view {% if not show_popular and not is_update %}active{% endif %}">전체글</a>
             <a href="/community?popular=true{% if category and not is_update %}&category={{ category | urlencode }}{% endif %}"
-                class="cm-view {% if show_popular and not is_update %}active{% endif %}">🔥 인기글</a>
-            <a href="/community?category=업데이트" class="cm-view {% if is_update %}active{% endif %}">🛠️ 업데이트</a>
+                class="cm-view {% if show_popular and not is_update %}active{% endif %}"><svg class="cm-tab-ico cm-tab-flame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 10.941c2.333-3.308.167-7.823-1-8.941c0 3.395-2.235 5.299-3.667 6.706C5.903 10.114 5 12 5 14.294C5 17.998 8.134 21 12 21s7-3.002 7-6.706c0-1.712-1.232-4.403-2.333-5.588c-2.084 3.353-3.257 3.353-4.667 2.235"/></svg>인기글</a>
+            <a href="/community?category=업데이트" class="cm-view {% if is_update %}active{% endif %}"><svg class="cm-tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10h3V7L6.5 3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1-3 3l-6-6a6 6 0 0 1-8-8L7 10"/></svg>업데이트</a>
         </div>
         <a href="/community/write{% if category and category != '업데이트' %}?category={{ category | urlencode }}{% endif %}"
-            class="cm-write">✏️ 글쓰기</a>
+            class="cm-write"><svg class="cm-tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.828 2.828 0 1 0-4-4L4 16v4M13.5 6.5l4 4"/></svg>글쓰기</a>
     </div>
 
     <!-- 2줄: 카테고리 (전부 노출, 모바일은 5개씩 2줄) -->
@@ -195,7 +195,9 @@
     }
 
     .cm-wrap {
-        --cm-accent: #6366f1;
+        /* 사이트 대표색 (배경·테두리) + 글자용 강조색 (대비 4.5:1 이상, 홈·선수 DB와 같음) */
+        --cm-accent: #5865b8;
+        --cm-accent-text: #4c58a8;
         max-width: 1200px;
         margin: 16px auto 40px;
         padding: 0 20px;
@@ -226,6 +228,33 @@
         white-space: nowrap;
     }
 
+    /* 위쪽 탭 아이콘: 단색 선 아이콘 (인기글 불꽃만 주황) */
+    .cm-tab-ico {
+        width: 15px;
+        height: 15px;
+        margin-right: 5px;
+        vertical-align: -2px;
+        color: #6b7280;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    [data-theme="dark"] .cm-tab-ico {
+        color: #94a3b8;
+    }
+
+    .cm-tab-ico.cm-tab-flame {
+        color: #f97316;
+    }
+
+    .cm-view.active .cm-tab-ico:not(.cm-tab-flame),
+    .cm-write .cm-tab-ico {
+        color: #fff;
+    }
+
     .cm-view:hover {
         background: var(--hover-bg);
         color: var(--text-primary);
@@ -242,7 +271,7 @@
         display: inline-block;
         padding: 7px 16px;
         border-radius: 8px;
-        background: #059669;
+        background: #047857;   /* 흰 글자 대비 4.5:1 이상 되게 한 단계 진한 초록 */
         color: #fff;
         font-weight: 600;
         font-size: 0.9rem;
@@ -251,7 +280,7 @@
     }
 
     .cm-write:hover {
-        background: #047857;
+        background: #065f46;
         color: #fff;
     }
 
@@ -279,11 +308,15 @@
         color: var(--text-primary);
     }
 
+    [data-theme="dark"] .cm-wrap {
+        --cm-accent-text: #8b96e0;
+    }
+
     .cm-cat.active {
         border-color: var(--cm-accent);
-        color: var(--cm-accent);
+        color: var(--cm-accent-text);
         font-weight: 700;
-        background: rgba(99, 102, 241, 0.1);
+        background: rgba(88, 101, 184, 0.1);
     }
 
     .cm-cat-short {
@@ -416,12 +449,12 @@
 
     /* 글 상세 아래 목록: 지금 보고 있는 글 */
     .cm-row.is-current {
-        background: rgba(99, 102, 241, 0.12);
-        box-shadow: inset 3px 0 0 var(--cm-accent, #6366f1);
+        background: rgba(88, 101, 184, 0.12);
+        box-shadow: inset 3px 0 0 var(--cm-accent, #5865b8);
     }
 
     .cm-row.is-current .cm-title-text {
-        color: var(--cm-accent, #6366f1);
+        color: var(--cm-accent-text, #8b96e0);
     }
 
     .cm-check {
@@ -562,16 +595,23 @@
         margin: 0 6px;
     }
 
-    /* 추천: 플러스만 초록으로 강조, 0·마이너스는 회색 그대로 */
+    /* 추천·평가 수: 색 계열은 남기되 채도를 낮춰 차분하게 (목록에서 강조는 댓글 수 주황 하나만) */
     .cm-pos {
-        color: #059669;
+        color: #467360;
         font-weight: 600;
     }
 
-    /* 스쿼드 평가 수: 사이트 대표 보라 (글 상세의 평가 버튼과 같은 색 계열) */
     .cm-rate {
-        color: var(--cm-accent);
+        color: #565c8e;
         font-weight: 600;
+    }
+
+    [data-theme="dark"] .cm-pos {
+        color: #7fae96;
+    }
+
+    [data-theme="dark"] .cm-rate {
+        color: #8f95c4;
     }
 
     .cm-author {
@@ -770,10 +810,15 @@
             font-size: 1.1rem;
         }
 
-        /* 모바일: 제목은 두 줄까지, 댓글 수는 제목 마지막 줄 끝에 붙여서 항상 보이게 */
+        /* 모바일: 제목은 두 줄까지, 댓글 수는 제목 글자 바로 뒤에 붙어 다니게 */
         .cm-title {
-            align-items: flex-end;
-            gap: 4px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            line-height: 1.35;
+            word-break: keep-all;
+            overflow-wrap: anywhere;
             font-size: 0.93rem;
         }
 
@@ -788,17 +833,23 @@
         }
 
         .cm-title-text {
+            display: inline;
             white-space: normal;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
+        }
+
+        .cm-cmt,
+        .cm-ico,
+        .cm-deleted {
+            display: inline;
+            margin-left: 4px;
             line-height: 1.35;
-            word-break: keep-all;
-            overflow-wrap: anywhere;
+        }
+
+        .cm-deleted {
+            margin: 0 4px 0 0;
         }
 
         .cm-cmt {
-            line-height: 1.35;
             font-size: 0.82rem;
         }
 
