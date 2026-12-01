@@ -12,6 +12,12 @@
         max-width: 1400px;
         margin: 20px auto;
         padding: 0 10px;
+        /* 강조색을 '글자'로 쓸 때만: 배경 대비 4.5:1 이상 (버튼 배경 등은 --primary-color 그대로) */
+        --accent-text: #4c58a8;
+    }
+
+    [data-theme="dark"] .home-container {
+        --accent-text: #8b96e0;
     }
 
     /* ===== 검색 영역 ===== */
@@ -191,7 +197,7 @@
     }
 
     .home-card-more:hover {
-        color: var(--primary-color);
+        color: var(--accent-text);
     }
 
     .home-tabs {
@@ -631,7 +637,7 @@
     }
 
     .home-list-cmt {
-        color: var(--primary-color);
+        color: var(--accent-text);
         font-size: 0.78rem;
         font-weight: 700;
         margin-left: -4px;
@@ -800,7 +806,7 @@
         .home-tile-change {
             top: 3px;
             right: 5px;
-            font-size: 0.62rem;
+            font-size: 0.6875rem;
         }
 
         .home-tc-grid .home-tile {
@@ -808,7 +814,7 @@
         }
 
         .home-tc-grid .home-tile-name {
-            font-size: 0.68rem;
+            font-size: 0.75rem;
             letter-spacing: -0.03em;
             overflow-wrap: anywhere;
         }
@@ -1001,6 +1007,35 @@
         color: #333;
     }
 
+    @media (max-width: 768px) {
+        /* 모바일 그린필드: 폰에서 읽히는 크기로 (PC는 카드가 좁아 그대로) */
+        .hp-name {
+            font-size: 0.6875rem;
+            max-width: 66px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .hp-top {
+            height: 14px;
+        }
+
+        .hp-trait {
+            width: 14px;
+            height: 14px;
+        }
+
+        .hp-sub {
+            height: 13px;
+        }
+
+        .hp-bu {
+            padding: 0 3px;
+            font-size: 0.625rem;
+            line-height: 13px;
+        }
+    }
+
     .home-squad-info {
         padding: 10px 12px;
     }
@@ -1020,7 +1055,7 @@
 
     .home-squad-rank {
         flex-shrink: 0;
-        color: var(--primary-color);
+        color: var(--accent-text);
         font-size: 0.85rem;
         font-weight: 800;
     }
@@ -1143,6 +1178,7 @@
 
         .home-squad-tabs .home-tab-btn {
             padding: 6px 0;
+            letter-spacing: -0.02em;   /* 100~150억처럼 긴 이름도 칸 안에 여유 있게 */
         }
 
         .home-squad-filter {
@@ -1550,9 +1586,7 @@
         }
 
         function rangeText(b) {
-            const lo = formatValue(b.min).replace(' BP', '');
-            if (b.max === null) return `${lo} 이상 · 상위 랭커 순`;
-            return `${lo} 이상 ${formatValue(b.max).replace(' BP', '')} 미만 · 상위 랭커 순`;
+            return '상위 랭커 순';   // 구간은 버튼 이름(20~50억 등)에 이미 있음
         }
 
         function cardHtml(s) {
@@ -1658,7 +1692,7 @@
             .then(data => {
                 if (!data.success || !data.buckets.length) throw new Error();
                 buckets = data.buckets;
-                current = Math.min(2, buckets.length - 1);  // 처음엔 3번째(~100억, 랭커가 가장 많은 구간) 탭
+                current = Math.min(2, buckets.length - 1);  // 처음엔 3번째(50~100억, 랭커가 가장 많은 구간) 탭
                 document.getElementById('homeSquadDate').textContent = data.date || '';
                 renderTabs();
                 render();
