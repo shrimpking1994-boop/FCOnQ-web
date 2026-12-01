@@ -67,15 +67,44 @@
         margin-right: auto;
     }
 
+    /* 구역 제목 아이콘: 제목보다 한 단계 흐린 단색 선 아이콘 (키보드·패드는 각자 색) */
+    .tl-ico {
+        width: 1.05em;
+        height: 1.05em;
+        vertical-align: -0.17em;
+        margin-right: 5px;
+        flex-shrink: 0;
+        color: #6b7280;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    [data-theme="dark"] .tl-ico {
+        color: #94a3b8;
+    }
+
+    .tl-ico.tl-key {
+        color: var(--kb-key);
+    }
+
+    .tl-ico.tl-pad {
+        color: var(--kb-pad);
+    }
+
+    .tl-ico.tl-after {
+        margin: 0 0 0 5px;
+    }
+
+    /* 탭 줄: 겉상자 없이 버튼만 (조작은 맨바닥, 데이터만 상자 — 홈과 같은 규칙) */
     .tierlist-tabs {
         display: flex;
         justify-content: center;
         gap: 10px;
         margin-bottom: 15px;
-        background: var(--bg-main);
-        border: 2px solid var(--border-color);
-        border-radius: 10px;
-        padding: 15px;
+        padding: 0;
     }
 
     .tierlist-tab-btn {
@@ -116,12 +145,10 @@
         display: block;
     }
 
+    /* 설정 줄(상위 N명 · 불러오기): 겉상자 없이 */
     .control-box {
-        background: var(--bg-main);
-        border-radius: 10px;
-        padding: 20px;
+        padding: 4px 0;
         margin-bottom: 15px;
-        border: 2px solid var(--border-color);
     }
 
     .control-group {
@@ -289,7 +316,7 @@
         }
 
         .control-box {
-            padding: 15px;
+            padding: 2px 0;
         }
 
         .control-group {
@@ -2021,7 +2048,7 @@
         display: flex;
         align-items: center;
         padding-left: 8px;
-        color: #fff;
+        color: #2b1408;   /* 주황 막대 위 글자: 진한 갈색 (흰 글자 대비 3.0:1 → 5.9:1) */
         font-size: 0.8rem;
         font-weight: 800;
         white-space: nowrap;
@@ -2433,6 +2460,21 @@
 <h1 class="visually-hidden">FC온라인 티어리스트</h1>
 <!-- 탭 버튼 -->
 <div class="tierlist-container">
+<!-- 구역 제목 아이콘 (단색 선 아이콘, 홈과 같은 계열) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+        <symbol id="tl-calendar" viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM16 3v4M8 3v4M4 11h16"/></symbol>
+        <symbol id="tl-coin" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M14.8 9a2 2 0 0 0-1.8-1h-2a2 2 0 1 0 0 4h2a2 2 0 1 1 0 4h-2a2 2 0 0 1-1.8-1M12 7v10"/></symbol>
+        <symbol id="tl-chart" viewBox="0 0 24 24"><path d="M3 13a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM15 9a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1zM9 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/></symbol>
+        <symbol id="tl-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10M17 4v8a5 5 0 0 1-10 0V4M3 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0M17 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/></symbol>
+        <symbol id="tl-field" viewBox="0 0 24 24"><path d="M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0M3 9h3v6H3zM18 9h3v6h-3zM5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM12 5v14"/></symbol>
+        <symbol id="tl-keyboard" viewBox="0 0 24 24"><path d="M2 8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM6 10v.01M10 10v.01M14 10v.01M18 10v.01M6 14v.01M18 14v.01M10 14h4"/></symbol>
+        <symbol id="tl-gamepad" viewBox="0 0 24 24"><path d="M12 5h3.5a5 5 0 0 1 0 10H10l-4.015 4.227a2.3 2.3 0 0 1-3.923-2.035l1.634-8.173A5 5 0 0 1 8.6 5zM14 15l4.07 4.284a2.3 2.3 0 0 0 3.925-2.023l-1.6-8.232M8 9v2M7 10h2M14 10h2"/></symbol>
+        <symbol id="tl-cards" viewBox="0 0 24 24"><path d="M3.604 7.197l7.138-3.109a.96.96 0 0 1 1.27.527l4.924 11.902a1 1 0 0 1-.514 1.304L9.285 20.93a.96.96 0 0 1-1.271-.527L3.09 8.5a1 1 0 0 1 .514-1.304zM15 4h1a1 1 0 0 1 1 1v3.5M20 6c.264.112.52.217.768.315a1 1 0 0 1 .53 1.311L19 13"/></symbol>
+        <symbol id="tl-target" viewBox="0 0 24 24"><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M7 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0"/></symbol>
+    </defs>
+</svg>
+
     <div class="tierlist-tabs">
         <button class="tierlist-tab-btn active" onclick="switchTab('teamcolor')">팀컬러</button>
         <button class="tierlist-tab-btn" onclick="switchTab('card')">카드</button>
@@ -2449,7 +2491,8 @@
         <div class="control-box">
             <div class="control-group">
                 <div class="control-item">
-                    <select id="rankingSelect" class="control-select">
+                    <!-- 고르는 즉시 그래프 다시 불러오기 (따로 불러오기 버튼 없음) -->
+                    <select id="rankingSelect" class="control-select" onchange="loadTierlist()">
                         <option value="10000">상위 10,000명</option>
                         <option value="9000">상위 9,000명</option>
                         <option value="8000">상위 8,000명</option>
@@ -2462,7 +2505,6 @@
                         <option value="1000">상위 1,000명</option>
                     </select>
                 </div>
-                <button onclick="loadTierlist()" class="load-btn">불러오기</button>
             </div>
         </div>
 
@@ -2487,7 +2529,7 @@
         </div>
 
         <div class="gd-filter">
-            <span class="gd-label">💰 랭커 구단가치</span>
+            <span class="gd-label"><svg class="tl-ico" aria-hidden="true"><use href="#tl-coin"></use></svg>랭커 구단가치</span>
             <div class="gd-tabs" id="gdTabs">
                 <button type="button" class="gd-btn active" data-bucket="">전체</button>
                 <button type="button" class="gd-btn" data-bucket="20">1~20억</button>
@@ -2504,7 +2546,7 @@
             <button type="button" class="cmp-toggle" id="cmpToggle" onclick="toggleCompareMode()">
                 스탯 비교 모드<span class="cmp-switch"></span>
             </button>
-            <span id="cardInfoDate">📅 기준일 확인 중</span>
+            <svg class="tl-ico" aria-hidden="true"><use href="#tl-calendar"></use></svg><span id="cardInfoDate">기준일 확인 중</span>
             <button class="card-info-btn" onclick="toggleCardInfo()" aria-label="설명 보기">i</button>
         </div>
         <div class="card-info-detail" id="cardInfoDetail">
@@ -2565,7 +2607,7 @@
     <!-- 신규 특성 탭 콘텐츠 -->
     <div class="tab-content" id="tab-trait">
         <div class="card-info-line">
-            <span id="traitInfoDate">📅 기준일 확인 중</span>
+            <svg class="tl-ico" aria-hidden="true"><use href="#tl-calendar"></use></svg><span id="traitInfoDate">기준일 확인 중</span>
             <button class="card-info-btn" onclick="toggleCardInfo('traitInfoDetail')" aria-label="설명 보기">i</button>
         </div>
         <div class="card-info-detail" id="traitInfoDetail">
@@ -2592,7 +2634,7 @@
     <!-- 키보드 탭 콘텐츠 -->
     <div class="tab-content" id="tab-keyboard">
         <div class="card-info-line">
-            <span id="keyboardInfoDate">📅 기준일 확인 중</span>
+            <svg class="tl-ico" aria-hidden="true"><use href="#tl-calendar"></use></svg><span id="keyboardInfoDate">기준일 확인 중</span>
             <button class="card-info-btn" onclick="toggleCardInfo('keyboardInfoDetail')" aria-label="설명 보기">i</button>
         </div>
         <div class="card-info-detail" id="keyboardInfoDetail">
@@ -2615,7 +2657,7 @@
     <!-- 시세 탭 콘텐츠 -->
     <div class="tab-content" id="tab-price">
         <div class="card-info-line">
-            <span id="priceInfoDate">📅 기준일 확인 중</span>
+            <svg class="tl-ico" aria-hidden="true"><use href="#tl-calendar"></use></svg><span id="priceInfoDate">기준일 확인 중</span>
             <button class="card-info-btn" onclick="toggleCardInfo('priceInfoDetail')" aria-label="설명 보기">i</button>
         </div>
         <div class="card-info-detail" id="priceInfoDetail">
@@ -2654,6 +2696,8 @@
 
 <script>
     let currentChart = null;
+    // 구역 제목 아이콘 (위 tl- 아이콘 묶음 사용)
+    const TL = (name, cls = '') => `<svg class="tl-ico${cls ? ' ' + cls : ''}" aria-hidden="true"><use href="#tl-${name}"></use></svg>`;
 
     // 팀 로고 매핑 (Flask에서 전달받은 데이터)
     const teamLogos = {{ team_logos | tojson }};
@@ -3121,7 +3165,7 @@
                 const toKor = s => { const [, m, d] = s.split('-'); return `${Number(m)}월 ${Number(d)}일`; };
                 const cur = toKor(json.crawl_date);
                 document.getElementById('cardInfoDate').textContent = wrap.dataset.dateText =
-                    json.prev_date ? `📅 ${toKor(json.prev_date)} → ${cur} 기준` : `📅 ${cur} 기준`;
+                    json.prev_date ? `${toKor(json.prev_date)} → ${cur} 기준` : `${cur} 기준`;
             }
             const rankChange = json.rank_change || {};
             const changeHtml = tc => {
@@ -3183,7 +3227,7 @@
 
                     positionsHtml += `
                         <div class="position-section">
-                            <div class="position-label">${pos === 'LWING' ? 'L-Wing (LM/LAM/LW)' : pos === 'RWING' ? 'R-Wing (RM/RAM/RW)' : pos === 'LRDM' ? 'L/RDM' : pos}</div>
+                            <div class="position-label">${pos === 'LWING' ? 'L-WING (LM/LAM/LW)' : pos === 'RWING' ? 'R-WING (RM/RAM/RW)' : pos === 'LRDM' ? 'L/RDM' : pos}</div>
                             <div class="cards-row">${cardsHtml}</div>
                         </div>`;
                 });
@@ -3241,7 +3285,7 @@
     let cardView = 'tc';            // 'tc' = 팀컬러별, 'pos' = 포지션별
     let cardPos = 'ST';             // 포지션별에서 고른 포지션
     const cardPosCache = {};        // 구간별 응답 저장
-    const POS_LABEL = { LWING: 'L-Wing', RWING: 'R-Wing', LRDM: 'L/RDM' };
+    const POS_LABEL = { LWING: 'L-WING', RWING: 'R-WING', LRDM: 'L/RDM' };   // 스메 미니 티어리스트와 같은 표기
     try { if (localStorage.getItem('cardView') === 'pos') cardView = 'pos'; } catch (e) { }
     try { const p = localStorage.getItem('cardPos'); if (POSITION_ORDER.includes(p)) cardPos = p; } catch (e) { }
 
@@ -3297,7 +3341,7 @@
             if (json.crawl_date) {
                 const [, m, d] = json.crawl_date.split('-');
                 document.getElementById('cardInfoDate').textContent = wrap.dataset.dateText =
-                    `📅 ${Number(m)}월 ${Number(d)}일 기준`;
+                    `${Number(m)}월 ${Number(d)}일 기준`;
             }
             const chips = POSITION_ORDER.filter(p => (json.positions[p] || []).length).map(p =>
                 `<button type="button" class="pos-chip${p === cardPos ? ' active' : ''}" data-pos="${p}">${POS_LABEL[p] || p}</button>`).join('');
@@ -3430,7 +3474,7 @@
             const json = await res.json();
             if (!json.success) throw new Error(json.message);
             keyboardData = json.data;
-            document.getElementById('keyboardInfoDate').textContent = `📅 ${json.date} 기준`;
+            document.getElementById('keyboardInfoDate').textContent = `${json.date} 기준`;
             renderKeyboardStats();
         } catch (e) {
             wrap.innerHTML = `<div class="empty-state"><h3>키보드 / 패드 정보를 불러오지 못했어요.</h3></div>`;
@@ -3459,11 +3503,11 @@
         return `
             <div class="kb-duo">
                 <div class="kb-col key">
-                    <div class="kb-col-title kb-key-c">⌨️ 키보드</div>
+                    <div class="kb-col-title kb-key-c">${TL('keyboard', 'tl-key')}키보드</div>
                     ${kbRankList((dv.keyboard || {})[key], 'key', withLogo)}
                 </div>
                 <div class="kb-col pad">
-                    <div class="kb-col-title kb-pad-c">🎮 패드</div>
+                    <div class="kb-col-title kb-pad-c">${TL('gamepad', 'tl-pad')}패드</div>
                     ${kbRankList((dv.pad || {})[key], 'pad', withLogo)}
                 </div>
             </div>`;
@@ -3484,12 +3528,12 @@
             <div class="kb-box">
                 <div class="kb-hero-top">
                     <div class="kb-hero-side">
-                        <span class="kb-hero-label">⌨️ 키보드</span>
+                        <span class="kb-hero-label">${TL('keyboard', 'tl-key')}키보드</span>
                         <span class="kb-hero-pct kb-key-c">${kbPct}%</span>
                         <span class="kb-hero-cnt">${kbN.toLocaleString()}명</span>
                     </div>
                     <div class="kb-hero-side pad">
-                        <span class="kb-hero-label">패드 🎮</span>
+                        <span class="kb-hero-label">패드${TL('gamepad', 'tl-pad tl-after')}</span>
                         <span class="kb-hero-pct kb-pad-c">${padPct}%</span>
                         <span class="kb-hero-cnt">${padN.toLocaleString()}명</span>
                     </div>
@@ -3505,7 +3549,7 @@
         }
         const bandBox = `
             <div class="kb-box">
-                <div class="kb-title">📶 순위 구간별 키보드 비율</div>
+                <div class="kb-title">${TL('chart')}순위 구간별 키보드 비율</div>
                 <div class="kb-sub">${bandNote || `${(d.band_size || 1000).toLocaleString()}명 단위로 나눈 구간별 키보드 유저 비율이에요.`}</div>
                 ${bands.map(b => `
                     <div class="kb-band">
@@ -3530,24 +3574,24 @@
         }
         const valueBox = `
             <div class="kb-box">
-                <div class="kb-title">💰 평균 구단가치</div>
+                <div class="kb-title">${TL('coin')}평균 구단가치</div>
                 <div class="kb-sub">${valueNote || '랭커 스쿼드 전체 구단가치의 평균이에요.'}</div>
                 <div class="kb-value-grid">
-                    <div class="kb-value"><div class="kb-value-label">⌨️ 키보드</div><div class="kb-value-num kb-key-c">${kbValue(kbAvg)}</div></div>
-                    <div class="kb-value"><div class="kb-value-label">🎮 패드</div><div class="kb-value-num kb-pad-c">${kbValue(padAvg)}</div></div>
+                    <div class="kb-value"><div class="kb-value-label">${TL('keyboard', 'tl-key')}키보드</div><div class="kb-value-num kb-key-c">${kbValue(kbAvg)}</div></div>
+                    <div class="kb-value"><div class="kb-value-label">${TL('gamepad', 'tl-pad')}패드</div><div class="kb-value-num kb-pad-c">${kbValue(padAvg)}</div></div>
                 </div>
             </div>`;
 
         // 4) 팀컬러 / 포메이션 TOP 5
         const tcBox = `
             <div class="kb-box">
-                <div class="kb-title">🏆 인기 팀컬러 TOP 10</div>
+                <div class="kb-title">${TL('trophy')}인기 팀컬러 TOP 10</div>
                 <div class="kb-sub">각 기기 랭커 중 해당 팀컬러를 쓰는 비율이에요.</div>
                 ${kbDuo('teamcolors', true)}
             </div>`;
         const fmBox = `
             <div class="kb-box">
-                <div class="kb-title">⚽ 인기 포메이션 TOP 5</div>
+                <div class="kb-title">${TL('field')}인기 포메이션 TOP 5</div>
                 <div class="kb-sub">선발 11명 위치 기준이에요.</div>
                 ${kbDuo('formations', false)}
             </div>`;
@@ -3555,7 +3599,7 @@
         // 5) 키보드 랭커 상위 30명
         const rankerBox = `
             <div class="kb-box">
-                <div class="kb-title">⌨️ 키보드 랭커 TOP ${top.length}</div>
+                <div class="kb-title">${TL('keyboard')}키보드 랭커 TOP ${top.length}</div>
                 <div class="kb-sub">구단주명을 누르면 유저 검색으로 이동해요.</div>
                 <div class="kb-rankers">
                     ${top.map((r, i) => `
@@ -3583,7 +3627,7 @@
     let newTraitData = null;
     const _posParam = new URLSearchParams(location.search).get('pos');
     let newTraitPos = POSITION_ORDER.includes(_posParam) ? _posParam : 'ST';
-    const NT_POS_LABEL = { LWING: 'L-Wing', RWING: 'R-Wing', LRDM: 'L/RDM' };
+    const NT_POS_LABEL = { LWING: 'L-WING', RWING: 'R-WING', LRDM: 'L/RDM' };   // 스메 미니 티어리스트와 같은 표기
 
     // 신규 특성 광고: 탭을 처음 열 때 광고 칸을 만들고 한 번만 불러오기
     function pushTraitAd() {
@@ -3608,7 +3652,7 @@
             const curDate = json.ranker_date || json.nexon_date;
             const prevDate = json.ranker_prev_date || json.nexon_prev_date;
             document.getElementById('traitInfoDate').textContent =
-                prevDate ? `📅 ${prevDate} → ${curDate} 기준` : `📅 ${curDate} 기준`;
+                prevDate ? `${prevDate} → ${curDate} 기준` : `${curDate} 기준`;
             renderNtPosTabs();
             renderNewTraitStats();
             pushTraitAd();
@@ -3671,8 +3715,8 @@
                 </div>`;
         };
         wrap.innerHTML =
-            col('ranker', '🃏 카드 고유픽') +
-            col('nexon', '🎯 8강 선택픽');
+            col('ranker', TL('cards') + '카드 고유픽') +
+            col('nexon', TL('target') + '8강 선택픽');
     }
 
     // ===== 시세 탭 =====
@@ -3690,7 +3734,7 @@
             const json = await res.json();
             if (!json.success) throw new Error(json.message);
             priceMoversData = json.data;
-            document.getElementById('priceInfoDate').textContent = `📅 ${json.updated_at} 기준`;
+            document.getElementById('priceInfoDate').textContent = `${json.updated_at} 기준`;
             renderPriceMovers();
         } catch (e) {
             wrap.innerHTML = `<div class="empty-state"><h3>시세 정보를 불러오지 못했어요.</h3></div>`;
@@ -4035,6 +4079,8 @@
         let lastTab = tabParam || localStorage.getItem('lastTab') || 'teamcolor';
         // 숨긴 탭(포메이션·시세)으로 들어오면 기본 탭으로
         if (lastTab === 'formation' || lastTab === 'price') lastTab = 'teamcolor';
+        // 없는 탭 이름(오타·잘린 공유 주소·옛 링크)이면 기본 탭으로 → 페이지가 멈추지 않게
+        if (!document.getElementById('tab-' + lastTab) || !document.querySelector(`[onclick="switchTab('${lastTab}')"]`)) lastTab = 'teamcolor';
         const lastTeamRanking = localStorage.getItem('lastTeamRanking') || '5000';
         const lastFormationRanking = localStorage.getItem('lastFormationRanking') || '5000';
 
