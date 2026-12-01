@@ -4061,7 +4061,7 @@
             <div class="sm-bench-card ${isNew ? 'sm-pop' : ''}">
                 <div class="sm-bench-face">
                     <img class="face" src="${card.image}" loading="lazy"
-                         onerror="this.src='${card.image_high || card.image_fallback || ''}'; this.onerror=()=>this.src='https://ssl.nexon.com/s2/game/fc/mobile/squadMaker/default/d_player.png'">
+                         onerror="smFaceErr(this, '${card.image_high || card.image_fallback || ''}')">
                     ${traitHtml ? `<div class="sm-bench-trait">${traitHtml}</div>` : ''}
                     ${card.salary !== undefined && card.salary !== '' ? `<span class="sm-bench-salary">${card.salary}</span>` : ''}
                     ${card.season_img ? `<img class="sm-bench-season" src="${card.season_img}" loading="lazy" onerror="this.style.display='none'">` : ''}
@@ -4784,7 +4784,7 @@
         container.innerHTML = cards.map(c => `
             <div class="sm-result-item" onclick="selectPlayer(${JSON.stringify(c).replace(/"/g, '&quot;')})">
                 <img class="sm-result-img" src="${c.image}" loading="lazy"
-     onerror="this.src='${c.image_high || ''}'; this.onerror=()=>this.src='https://ssl.nexon.com/s2/game/fc/mobile/squadMaker/default/d_player.png'">
+     onerror="smFaceErr(this, '${c.image_high || ''}')">
                 <img class="sm-result-season" src="${c.season_img}" loading="lazy" onerror="this.style.display='none'">
                 <div class="sm-result-info">
                     <div class="sm-result-name">${c.player_name}</div>
@@ -4880,7 +4880,7 @@
         container.innerHTML = cards.map(c => `
             <div class="sm-result-item" onclick="selectSeasonCard(${JSON.stringify(c).replace(/"/g, '&quot;')}, ${currentBoost})">
                 <img class="sm-result-img" src="${c.image}" loading="lazy"
-     onerror="this.src='${c.image_high || ''}'; this.onerror=()=>this.src='https://ssl.nexon.com/s2/game/fc/mobile/squadMaker/default/d_player.png'">
+     onerror="smFaceErr(this, '${c.image_high || ''}')">
                 <img class="sm-result-season" src="${c.season_img}" loading="lazy" onerror="this.style.display='none'">
                 <div class="sm-result-info">
                     <div class="sm-result-name">${c.player_name}</div>
@@ -5185,7 +5185,7 @@
             <!-- 미페 이미지 -->
             <img src="${card.image}" loading="lazy"
                  style="width:${imgSize}px; height:${Math.round(imgSize * 1.225)}px; object-fit:contain;"
-                 onerror="this.src='${card.image_high || ''}'; this.onerror=()=>this.src='https://ssl.nexon.com/s2/game/fc/mobile/squadMaker/default/d_player.png'">
+                 onerror="smFaceErr(this, '${card.image_high || ''}')">
 
             <!-- 시즌 + 이름 한 줄 -->
             <div style="display:flex; align-items:center; justify-content:center;
@@ -5676,9 +5676,22 @@
 
     const TC_FACE_FALLBACK = 'https://ssl.nexon.com/s2/game/fc/mobile/squadMaker/default/d_player.png';
 
+    // 미페 불러오기 실패 시: ① 일반 미페 ② fco.dn 서버의 같은 미페 ③ 넥슨 기본 실루엣
+    //   (fo4.dn 서버만 막힌 유저도 얼굴이 나오게 다른 서버로 한 번 더 시도)
+    function smFaceErr(img, high) {
+        const step = +(img.dataset.faceTry || 0);
+        img.dataset.faceTry = step + 1;
+        const tried = img.getAttribute('src') || '';
+        if (step === 0 && high && high !== tried) { img.src = high; return; }
+        const alt = (high || tried).replace('//fo4.dn.nexoncdn.co.kr/', '//fco.dn.nexoncdn.co.kr/');
+        if (step <= 1 && alt !== tried && alt.includes('//fco.dn.nexoncdn.co.kr/')) { img.src = alt; return; }
+        img.onerror = null;
+        img.src = 'https://ssl.nexon.com/s2/game/fc/mobile/squadMaker/default/d_player.png';
+    }
+
     function tcFaceHtml(p) {
         return `<img src="${p.image}" loading="lazy"
-            onerror="this.src='${p.image_high || ''}'; this.onerror=()=>this.src='${TC_FACE_FALLBACK}'">`;
+            onerror="smFaceErr(this, '${p.image_high || ''}')">`;
     }
 
     function tcStatGroups(tc, count) {
@@ -6033,14 +6046,18 @@
         const cardMap = {};
         cardList.forEach(c => { cardMap[String(c.spid)] = c; });
 
-        // 남은 급여를 최대한 채우는 골키퍼 (급여가 같으면 사용률 높은 쪽), 없으면 급여가 가장 낮은 골키퍼
+        // 골키퍼: ① 미니 티어리스트에 보이는 골키퍼 중 남은 급여에 들어가는 가장 많이 쓴 카드
+        //         ② 없으면 전체 골키퍼 중 남은 급여를 최대한 채우는 카드 ③ 그래도 없으면 급여가 가장 낮은 카드
+        //   (급여를 꽉 채우려고 1회짜리 타 팀 골키퍼가 뽑히지 않게 실사용 픽을 먼저)
         if (gkPos && gkCands.length) {
             const salaryOf = c => parseInt((cardMap[String(c.spid)] || {}).salary) || 0;
             const fieldSalary = Object.values(assignments).reduce((sum, c) => sum + salaryOf(c), 0);
             const budget = 315 - fieldSalary;
             const withInfo = gkCands.filter(c => cardMap[String(c.spid)]);
             const fits = withInfo.filter(c => salaryOf(c) <= budget);
-            let gk = fits.reduce((best, c) => (!best || salaryOf(c) > salaryOf(best)) ? c : best, null);
+            const shownPids = new Set(shownCards(tcData['GK']).map(c => String(c.spid)));
+            let gk = fits.find(c => shownPids.has(String(c.spid))) || null;   // 사용률 순 목록이라 첫 번째가 가장 많이 쓴 카드
+            if (!gk) gk = fits.reduce((best, c) => (!best || salaryOf(c) > salaryOf(best)) ? c : best, null);
             if (!gk && withInfo.length) gk = withInfo.reduce((min, c) => salaryOf(c) < salaryOf(min) ? c : min);
             if (gk) assignments[gkPos] = gk;
         }
