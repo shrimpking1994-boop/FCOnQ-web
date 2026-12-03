@@ -27,10 +27,9 @@
 
 {% block content %}
 <style>
+    /* 바깥·검색·결과 상자 없이: 미페 카드(데이터)만 상자 */
     .miniface-container {
-        background: var(--bg-secondary);
-        border-radius: 15px;
-        padding: 30px;
+        padding: 10px 12px 20px;
         margin-top: 20px;
         max-width: 1200px;
         margin-left: auto;
@@ -46,11 +45,7 @@
     }
 
     .search-box {
-        background: var(--bg-main);
-        border-radius: 10px;
-        padding: 20px;
-        margin-bottom: 30px;
-        border: 2px solid var(--border-color);
+        margin-bottom: 24px;
     }
 
     .search-input-group {
@@ -62,12 +57,19 @@
 
     .search-input {
         flex: 1;
-        padding: 12px;
+        min-width: 0;
+        padding: 13px 18px;
         font-size: 1rem;
         border: 2px solid var(--border-color);
-        border-radius: 8px;
-        background: var(--bg-secondary);
+        border-radius: 25px;
+        background: var(--bg-main);
         color: var(--text-primary);
+        outline: none;
+        transition: border-color 0.2s;
+    }
+
+    .search-input:focus {
+        border-color: #5865B8;
     }
 
     .search-btn {
@@ -75,8 +77,9 @@
         background: var(--primary-color);
         color: white;
         border: none;
-        border-radius: 8px;
-        font-weight: 600;
+        border-radius: 25px;
+        font-weight: 700;
+        white-space: nowrap;
         cursor: pointer;
         transition: all 0.3s;
     }
@@ -86,11 +89,18 @@
     }
 
     .results-container {
-        background: var(--bg-main);
-        border-radius: 10px;
-        padding: 20px;
-        border: 2px solid var(--border-color);
         min-height: 300px;
+    }
+
+    /* 결과 개수 줄 */
+    .mf-count {
+        margin: 0 0 12px 2px;
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+    }
+
+    .mf-count b {
+        color: var(--text-primary);
     }
 
     .empty-state {
@@ -99,18 +109,39 @@
         color: var(--text-secondary);
     }
 
+    /* 한 줄에 PC 8개 · 모바일 3개 */
     .results-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-        gap: 15px;
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .mf-name {
+        margin-top: 4px;
+        color: var(--text-secondary);
+        font-size: 0.78rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .miniface-card {
+        display: block;
+        min-width: 0;
         background: var(--bg-secondary);
         border-radius: 8px;
-        padding: 10px;
+        padding: 8px;
         text-align: center;
         border: 2px solid var(--border-color);
+        text-decoration: none !important;
+        color: inherit;
+        transition: border-color 0.2s, background 0.2s;
+    }
+
+    /* 누르면 카드 상세로: 호버는 은은한 배경·테두리만 */
+    .miniface-card:hover {
+        border-color: #5865B8;
+        background: var(--hover-bg);
     }
 
     .miniface-img {
@@ -133,17 +164,16 @@
 
     @media (max-width: 768px) {
         .miniface-container {
-            padding: 20px 6px;
+            padding: 4px 6px 16px;
             margin-top: 10px;
         }
 
         .search-box {
-            padding: 12px;
             margin-bottom: 15px;
         }
 
         .search-input {
-            padding: 8px;
+            padding: 10px 14px;
             /* 입력창 패딩 축소 */
             font-size: 0.9rem;
             /* 폰트 크기 축소 */
@@ -155,13 +185,22 @@
             font-size: 0.9rem;
         }
 
-        .results-container {
-            padding: 12px;
-            /* 20px → 12px */
-        }
 
         .results-grid {
-            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .miniface-card {
+            padding: 6px;
+        }
+
+        .season-badge {
+            margin-top: 4px;
+        }
+
+        .mf-name {
+            font-size: 0.72rem;
         }
     }
 </style>
@@ -204,11 +243,14 @@
         const playerName = document.getElementById('playerSearchInput').value.trim();
 
         if (!playerName) {
-            alert('선수 이름을 입력해주세요!');
+            document.getElementById('playerSearchInput').focus();
             return;
         }
 
         const resultsContainer = document.getElementById('resultsContainer');
+
+        // 주소에 검색어 남기기: 카드 상세에서 뒤로 가기 해도 결과가 다시 보이게
+        history.replaceState(null, '', '/miniface_search?q=' + encodeURIComponent(playerName));
 
         // 로딩 표시
         resultsContainer.innerHTML = `
@@ -232,7 +274,7 @@
             if (!data.success) {
                 resultsContainer.innerHTML = `
                     <div class="empty-state">
-                        <h3>😢 ${data.message}</h3>
+                        <h3>😢 ${esc(data.message)}</h3>
                     </div>
                 `;
                 return;
@@ -251,11 +293,18 @@
         }
     }
 
+    function esc(s) {
+        return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
     // 결과 표시 함수
     function displayResults(cards) {
         const resultsContainer = document.getElementById('resultsContainer');
 
-        let html = '<div class="results-grid">';
+        const names = [...new Set(cards.map(c => c.player_name))];
+        const label = names.length === 1 ? names[0] : `'${document.getElementById('playerSearchInput').value.trim()}' 검색 결과`;
+        let html = `<div class="mf-count"><b>${esc(label)}</b> · ${cards.length}장</div>`;
+        html += '<div class="results-grid">';
 
         cards.forEach(card => {
             // PID 추출 (SPID 뒤 6자리)
@@ -266,16 +315,15 @@
             const staticImgUrl = `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersHigh/p${pid}.png`;
 
             html += `
-            <div class="miniface-card">
-                <img src="${actionImgUrl}" class="miniface-img" alt="${card.player_name}" loading="lazy"
+            <a class="miniface-card" href="/card/${card.spid}"
+               onclick="if (typeof gtag === 'function') gtag('event', 'miniface_card_click', { spid: '${card.spid}' });">
+                <img src="${actionImgUrl}" class="miniface-img" alt="${esc(card.player_name)}" loading="lazy"
                      onerror="handleImageError(this, '${staticImgUrl}')">
                 <div class="season-badge">
-                    <img src="${card.season_img_url}" class="season-icon" alt="${card.season_name}" loading="lazy">
+                    <img src="${card.season_img_url}" class="season-icon" alt="${esc(card.season_name)}" loading="lazy">
                 </div>
-                <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 5px;">
-                    ${card.player_name}
-                </div>
-            </div>
+                <div class="mf-name" title="${esc(card.player_name)}">${esc(card.player_name)}</div>
+            </a>
         `;
         });
 
@@ -289,6 +337,15 @@
             searchPlayer();
         }
     });
+
+    // 주소에 검색어가 있으면 바로 검색 (뒤로 가기·공유 링크)
+    (function () {
+        const q = new URLSearchParams(location.search).get('q');
+        if (q) {
+            document.getElementById('playerSearchInput').value = q;
+            searchPlayer();
+        }
+    })();
 </script>
 
 {% endblock %}

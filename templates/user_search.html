@@ -33,11 +33,35 @@
     }
 
     /* ===== 검색 ===== */
+    /* 검색창: 조작 영역이라 상자 없이 (홈 검색창과 같은 방식) */
     .us-search {
-        background: var(--bg-secondary);
-        border: 1px solid var(--border-color);
-        border-radius: 15px;
-        padding: 16px 20px;
+        padding: 4px 0 0;
+    }
+
+    /* 제목 아이콘: 제목보다 한 단계 흐린 단색 선 아이콘 */
+    .us-ico {
+        width: 1.1em;
+        height: 1.1em;
+        margin-right: 5px;
+        vertical-align: -0.2em;
+        flex-shrink: 0;
+        color: #6b7280;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    [data-theme="dark"] .us-ico {
+        color: #94a3b8;
+    }
+
+    .us-ico.us-ico-sm {
+        width: 13px;
+        height: 13px;
+        margin: 0 0 0 3px;
+        vertical-align: -2px;
     }
 
     .us-search-form {
@@ -405,18 +429,30 @@
     }
 
     /* 슈퍼 챔피언스: 블랙 + 샴페인 골드, 빛이 스쳐 지나감 */
+    /* 라이트 모드: 다른 등급처럼 밝은 바탕 + 샴페인 골드 빛 (블랙은 다크 모드에서만) */
     .us-grade.tier-sc {
         --t1: #c9a96a;
         --t2: #fff4d6;
         --t3: #e2c88e;
+        background:
+            radial-gradient(120% 90% at 100% 0%, rgba(201, 169, 106, 0.30) 0%, transparent 60%),
+            var(--bg-main);
+        box-shadow: 0 0 0 1px rgba(184, 148, 90, 0.35), 0 0 14px rgba(201, 169, 106, 0.18);
+    }
+
+    [data-theme="dark"] .us-grade.tier-sc {
         background:
             radial-gradient(120% 90% at 100% 0%, rgba(226, 200, 142, 0.24) 0%, transparent 60%),
             linear-gradient(160deg, #1b1915 0%, #0e0e0e 100%);
         box-shadow: 0 0 0 1px rgba(226, 200, 142, 0.25), 0 0 18px rgba(226, 200, 142, 0.18);
     }
 
+    [data-theme="dark"] .us-grade.tier-sc .us-grade-div {
+        background-image: linear-gradient(100deg, #b8945a 0%, #fff4d6 45%, #b8945a 55%, #e2c88e 100%);
+    }
+
     .us-grade.tier-sc .us-grade-div {
-        background: linear-gradient(100deg, #b8945a 0%, #fff4d6 45%, #b8945a 55%, #e2c88e 100%);
+        background: linear-gradient(100deg, #8a6a2e 0%, #d9bc7e 45%, #8a6a2e 55%, #a8843f 100%);
         background-size: 250% 100%;
         -webkit-background-clip: text;
         background-clip: text;
@@ -922,7 +958,7 @@
         }
 
         .us-search {
-            padding: 12px 10px;
+            padding: 2px 0 0;
         }
 
         .us-search-btn {
@@ -1245,7 +1281,7 @@
             if (!(d.squad || []).length) return '';
             return `
                 <section class="us-card">
-                    <div class="us-card-title">⚽ 현재 스쿼드 <span class="us-card-sub">${fmtDate(d.squad_date)} 공식경기 기준</span></div>
+                    <div class="us-card-title"><span style="white-space:nowrap;"><svg class="us-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7l4.76 3.45l-1.76 5.55h-6l-1.76-5.55zM12 7V3m4.76 7.45l3.8-1.2M15 16l2.4 3.4M9 16l-2.4 3.4M7.24 10.45l-3.8-1.2"/></svg>현재 스쿼드</span> <span class="us-card-sub">${fmtDate(d.squad_date)} 공식경기 기준</span></div>
                     ${frameHtml(d.squad, window.innerWidth <= 768 ? 540 : 720)}
                     <a class="us-open-sm" href="/squad_maker?owner=${encodeURIComponent(d.nickname)}">스쿼드 메이커로 열기 →</a>
                 </section>`;
@@ -1287,7 +1323,7 @@
 
         // 상대 구단주명 → 그 구단주 검색 링크
         function oppLink(name) {
-            return `<a class="us-opp-link" href="/user_search?nickname=${encodeURIComponent(name)}">${esc(name)} 🔎</a>`;
+            return `<a class="us-opp-link" href="/user_search?nickname=${encodeURIComponent(name)}">${esc(name)}<svg class="us-ico us-ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0M21 21l-6-6"/></svg></a>`;
         }
 
         function sideFieldHtml(side, key) {
@@ -1378,7 +1414,7 @@
                 : '';
             return `
                 <section class="us-card">
-                    <div class="us-card-title"><span style="white-space:nowrap;">📋 최근 공식경기</span> ${streak}</div>
+                    <div class="us-card-title"><span style="white-space:nowrap;"><svg class="us-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2M9 12h6M9 16h6"/></svg>최근 공식경기</span> ${streak}</div>
                     ${body}
                 </section>`;
         }
