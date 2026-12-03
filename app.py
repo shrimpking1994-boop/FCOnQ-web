@@ -2961,7 +2961,7 @@ def get_nation_club_stages(cur, tc_name):
     return {'image_url': row['image_url'], 'stages': stages}
 
 
-def get_trait_teamcolor_detail(cur, tc_name):
+def get_trait_teamcolor_detail(cur, tc_name, include_players=True):
     cur.execute("SELECT id FROM special_teamcolors WHERE name = %s", (tc_name,))
     tc_row = cur.fetchone()
 
@@ -2988,6 +2988,17 @@ def get_trait_teamcolor_detail(cur, tc_name):
             sval = eff_row[f'stat{i}_value']
             if sname and sval is not None:
                 stats.append({'name': sname, 'value': sval})
+
+    # 여러 개를 한 번에 보여 줄 때(키워드·능력치 검색)는 선수 목록을 빼고 보냄
+    # → 화면에서 해당 팀컬러를 펼칠 때 /api/teamcolor_search_by_name 으로 따로 불러옴
+    if not include_players:
+        return {
+            'image_url': image_url,
+            'min_count': min_count,
+            'stats': stats,
+            'players': [],
+            'players_lazy': True
+        }
 
     cur.execute("""
         SELECT pc.spid, pc.player_name, pc.position,
@@ -3089,7 +3100,7 @@ def api_teamcolor_search_by_keyword():
         for row in matched:
             name = row['name']
             if tc_type == 'trait':
-                detail = get_trait_teamcolor_detail(cur, name)
+                detail = get_trait_teamcolor_detail(cur, name, include_players=False)
                 results.append({'type': 'trait', 'name': name, **detail})
             else:
                 detail = get_nation_club_stages(cur, name)
@@ -3138,7 +3149,7 @@ def api_teamcolor_search_by_stat():
         results = []
         for row in matched:
             if row['type'] == '특성':
-                detail = get_trait_teamcolor_detail(cur, row['name'])
+                detail = get_trait_teamcolor_detail(cur, row['name'], include_players=False)
                 results.append({'type': 'trait', 'name': row['name'], **detail})
             else:
                 detail = get_nation_club_stages(cur, row['name'])

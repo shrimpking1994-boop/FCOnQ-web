@@ -41,22 +41,29 @@
         text-align: center;
     }
 
+    /* 탭 줄: 티어리스트 탭과 같은 모양 (가운데 모인 작은 버튼) */
     .tcs-tab-group {
         display: flex;
-        gap: 8px;
-        margin-bottom: 20px;
+        justify-content: center;
+        gap: 10px;
+        margin-bottom: 15px;
     }
 
     .tcs-tab-btn {
-        flex: 1;
-        padding: 12px;
-        background: var(--bg-secondary);
+        padding: 10px 30px;
+        background: var(--bg-main);
         border: 2px solid var(--border-color);
-        border-radius: 10px;
+        border-radius: 8px;
         color: var(--text-secondary);
+        font-size: 1rem;
         font-weight: 600;
         cursor: pointer;
         text-align: center;
+        transition: all 0.3s;
+    }
+
+    .tcs-tab-btn:hover {
+        color: var(--text-primary);
     }
 
     .tcs-tab-btn.active {
@@ -65,12 +72,10 @@
         color: #fff;
     }
 
+    /* 입력 폼: 조작 영역이라 상자 없이 (결과만 상자) */
     .tcs-panel {
         display: none;
-        background: var(--bg-secondary);
-        border: 2px solid var(--border-color);
-        border-radius: 14px;
-        padding: 20px;
+        padding: 4px 0 0;
     }
 
     .tcs-panel.active {
@@ -284,13 +289,28 @@
         border-top: none;
     }
 
+    /* 선수 줄: 화살표를 이름 바로 뒤에 붙여서 펼칠 수 있는 줄임을 바로 알 수 있게 */
     .tcs-player-row-head {
         display: flex;
-        justify-content: space-between;
+        justify-content: flex-start;
         align-items: center;
+        gap: 6px;
+        margin: -4px -8px;
+        padding: 4px 8px;
+        border-radius: 6px;
         color: var(--text-primary);
         font-size: 0.95rem;
         font-weight: 600;
+        transition: background 0.2s;
+    }
+
+    .tcs-player-row-head:hover {
+        background: var(--hover-bg);
+    }
+
+    .tcs-pl-arrow {
+        color: var(--text-secondary);
+        font-size: 0.7rem;
     }
 
     .tcs-cards-row {
@@ -381,6 +401,12 @@
     }
 
     @media (max-width: 480px) {
+        .tcs-tab-btn {
+            flex: 1;
+            padding: 8px 0;
+            font-size: 0.9rem;
+        }
+
         .tcs-cards-row {
             display: grid;
             grid-template-columns: repeat(5, 1fr);
@@ -420,12 +446,35 @@
         }
     }
 
+    /* 카드 줄: 화면 폭에 맞춰 줄바꿈 (10장 고정이던 때 가로로 넘치던 문제) */
     @media (min-width: 769px) {
         .tcs-cards-row {
             display: grid;
-            grid-template-columns: repeat(10, 80px);
-            justify-content: space-between;
+            grid-template-columns: repeat(auto-fill, 80px);
+            gap: 10px;
+            justify-content: start;
         }
+    }
+
+    /* 결과 개수 줄 */
+    .tcs-count {
+        margin: 0 0 12px 2px;
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+    }
+
+    .tcs-count b {
+        color: var(--text-primary);
+    }
+
+    /* 능력치로 검색했을 때 찾은 능력치 강조 */
+    .tcs-hl {
+        color: #4c58a8;
+        font-weight: 700;
+    }
+
+    [data-theme="dark"] .tcs-hl {
+        color: #8b96e0;
     }
 
     #tcs-hover-tooltip {
@@ -692,7 +741,42 @@
         document.getElementById('tcs-results').innerHTML = `<div class="tcs-result-empty">팀컬러를 입력해주세요.</div>`;
     }
 
+    // 능력치로 검색할 때만 채움: 결과에서 강조할 능력치 이름(띄어쓰기 제거)
+    let tcsHlStats = [];
+    const tcsNoSpace = s => String(s).replace(/\s/g, '');
+
+    // "골 결정력 +3" → 찾은 능력치면 강조 span으로 감싸기
+    function tcsHlText(text) {
+        const m = String(text).match(/^(.*?)\s*\+(\d+)$/);
+        if (m && tcsHlStats.includes(tcsNoSpace(m[1]))) return `<span class="tcs-hl">${text}</span>`;
+        return text;
+    }
+
+    // 결과 하나에서 찾은 능력치 수치 합 (국가·소속은 마지막 단계 기준)
+    function tcsStatScore(r) {
+        let items = [];
+        if (r.type === 'trait') {
+            items = (r.stats || []).map(s => [s.name, s.value]);
+        } else if (r.stages && r.stages.length) {
+            items = r.stages[r.stages.length - 1].items.map(t => {
+                const m = String(t).match(/^(.*?)\s*\+(\d+)$/);
+                return m ? [m[1], Number(m[2])] : [t, 0];
+            });
+        }
+        return items.reduce((sum, [n, v]) => sum + (tcsHlStats.includes(tcsNoSpace(n)) ? Number(v) || 0 : 0), 0);
+    }
+
+    function tcsCountHtml(label, list) {
+        const nTrait = list.filter(r => r.type === 'trait').length;
+        const nOther = list.length - nTrait;
+        const parts = [];
+        if (nOther) parts.push(`국가·소속 ${nOther}`);
+        if (nTrait) parts.push(`특성 ${nTrait}`);
+        return `<div class="tcs-count"><b>${label}</b> · ${parts.join(' · ')}</div>`;
+    }
+
     async function searchByKeyword(type, keyword) {
+        tcsHlStats = [];
         const results = document.getElementById('tcs-results');
         results.innerHTML = `<div class="tcs-result-empty">검색 중...</div>`;
 
@@ -718,7 +802,8 @@
                 }
             }).join('<div style="height:14px;"></div>');
 
-            results.innerHTML = boxesHtml;
+            const typeLabel = { nation: '국가', club: '소속', trait: '특성' }[type] || '';
+            results.innerHTML = tcsCountHtml(`'${keyword.replace(/[<>&"']/g, '')}' ${typeLabel} 팀컬러`, data.results) + boxesHtml;
         } catch (e) {
             results.innerHTML = `<div class="tcs-result-empty">오류가 발생했습니다.</div>`;
         }
@@ -732,7 +817,7 @@
         ].filter(v => v);
 
         if (stats.length === 0) {
-            alert('능력치를 최소 1개 선택해주세요.');
+            document.getElementById('tcs-results').innerHTML = `<div class="tcs-result-empty">능력치를 1개 이상 선택해 주세요.</div>`;
             return;
         }
 
@@ -760,7 +845,7 @@
 
         const rows = stages.map(s => `
             <div class="tcs-stage-row">
-                <strong>${s.stage}단계 (최소 ${s.min_count}명)</strong> : ${s.items.join(', ')}
+                <strong>${s.stage}단계 (최소 ${s.min_count}명)</strong> : ${s.items.map(tcsHlText).join(', ')}
             </div>`).join('');
 
         return `
@@ -782,41 +867,18 @@
         }
 
         const statsText = data.stats.length > 0
-            ? data.stats.map(s => `${s.name} +${s.value}`).join(', ')
+            ? data.stats.map(s => tcsHlText(`${s.name} +${s.value}`)).join(', ')
             : '없음';
 
-        data.players.forEach(p => { p.group = getTcsPlayerGroup(p); });
-        data.players.sort((a, b) => (a.group - b.group) || (b.cards.length - a.cards.length));
-
-        const playersHtml = data.players.map((p, idx) => `
-            ${(idx === 0 || data.players[idx - 1].group !== p.group)
-                ? `<div class="tcs-pos-header tcs-pos-${p.group}">${TCS_POS_GROUPS[p.group] ? TCS_POS_GROUPS[p.group].label : '기타'}</div>` : ''}
-            <div class="tcs-player-row" onclick="toggleTcsPlayer('${uid}', ${idx})">
-                <div class="tcs-player-row-head">
-                    <span>${p.name} (${p.cards.length}종)</span>
-                    <span id="tcs-arrow-${uid}-${idx}">▼</span>
-                </div>
-                <div class="tcs-cards-row" id="tcs-cards-${uid}-${idx}" style="display:none;">
-                    ${p.cards.map(c => `
-                        <div class="tcs-card-item">
-                            <div class="tcs-card-img-wrap">
-                                <img class="tcs-card-face" src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersAction/p${c.spid}.png"
-                                     loading="lazy"
-                                     onerror="this.onerror=null; this.src='https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersHigh/p${p.pid}.png'; this.onerror=function(){this.onerror=null; this.src='https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/not_found.png';};"
-                                     onclick="event.stopPropagation(); window.open('/card/${c.spid}', '_blank')" style="cursor:pointer;">
-                                <img class="tcs-card-season-badge" src="${getSeasonImgUrl(c.spid)}" loading="lazy" onerror="this.style.display='none'">
-                                ${c.salary ? `<span class="tcs-card-salary">${c.salary}</span>` : ''}
-                                ${c.new_trait && TCS_TRAIT_MAP[c.new_trait] ? `<img class="tcs-card-new-trait" src="${TCS_TRAIT_BASE}${TCS_TRAIT_MAP[c.new_trait]}.png" title="${c.new_trait}">` : ''}
-                            </div>
-                        </div>
-                    `).join('')}
-                </div>
-            </div>
-        `).join('');
-
+        const playersHtml = data.players_lazy ? '' : buildTcsPlayersHtml(data.players, uid);
         const playersSectionId = `tcs-players-section-${uid}`;
 
         if (collapsed) {
+            // 선수 목록을 아직 안 받았으면(players_lazy) 펼칠 때 불러옴
+            const sectionInner = data.players_lazy
+                ? '<div class="tcs-result-empty">선수 목록을 불러오는 중...</div>'
+                : (playersHtml || '<div class="tcs-result-empty">대상 카드가 없습니다.</div>');
+            const lazyAttr = data.players_lazy ? ` data-lazy-name="${encodeURIComponent(data.name)}"` : '';
             return `
                 <div class="tcs-result-box">
                     <div class="tcs-trait-header" onclick="toggleTcsPlayersSection('${uid}')">
@@ -831,8 +893,8 @@
                             <strong>케미 효과 :</strong> ${statsText}
                         </div>
                     </div>
-                    <div id="${playersSectionId}" style="display:none; margin-top:12px;">
-                        ${playersHtml || '<div class="tcs-result-empty">대상 카드가 없습니다.</div>'}
+                    <div id="${playersSectionId}"${lazyAttr} style="display:none; margin-top:12px;">
+                        ${sectionInner}
                     </div>
                 </div>`;
         }
@@ -852,9 +914,55 @@
             </div>`;
     }
 
-    function toggleTcsPlayersSection(uid) {
+    // 특성 팀컬러 선수·카드 목록 HTML
+    function buildTcsPlayersHtml(players, uid) {
+        players.forEach(p => { p.group = getTcsPlayerGroup(p); });
+        players.sort((a, b) => (a.group - b.group) || (b.cards.length - a.cards.length));
+        const data = { players };
+
+        return data.players.map((p, idx) => `
+            ${(idx === 0 || data.players[idx - 1].group !== p.group)
+                ? `<div class="tcs-pos-header tcs-pos-${p.group}">${TCS_POS_GROUPS[p.group] ? TCS_POS_GROUPS[p.group].label : '기타'}</div>` : ''}
+            <div class="tcs-player-row" onclick="toggleTcsPlayer('${uid}', ${idx})">
+                <div class="tcs-player-row-head">
+                    <span>${p.name} (${p.cards.length}종)</span>
+                    <span class="tcs-pl-arrow" id="tcs-arrow-${uid}-${idx}">▼</span>
+                </div>
+                <div class="tcs-cards-row" id="tcs-cards-${uid}-${idx}" style="display:none;">
+                    ${p.cards.map(c => `
+                        <div class="tcs-card-item">
+                            <div class="tcs-card-img-wrap">
+                                <img class="tcs-card-face" src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersAction/p${c.spid}.png"
+                                     loading="lazy"
+                                     onerror="this.onerror=null; this.src='https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersHigh/p${p.pid}.png'; this.onerror=function(){this.onerror=null; this.src='https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/not_found.png';};"
+                                     onclick="event.stopPropagation(); window.open('/card/${c.spid}', '_blank')" style="cursor:pointer;">
+                                <img class="tcs-card-season-badge" src="${getSeasonImgUrl(c.spid)}" loading="lazy" onerror="this.style.display='none'">
+                                ${c.salary ? `<span class="tcs-card-salary">${c.salary}</span>` : ''}
+                                ${c.new_trait && TCS_TRAIT_MAP[c.new_trait] ? `<img class="tcs-card-new-trait" src="${TCS_TRAIT_BASE}${TCS_TRAIT_MAP[c.new_trait]}.png" title="${c.new_trait}">` : ''}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `).join('');
+    }
+
+    async function toggleTcsPlayersSection(uid) {
         const el = document.getElementById(`tcs-players-section-${uid}`);
         el.style.display = el.style.display === 'none' ? 'block' : 'none';
+        if (el.style.display === 'block' && el.dataset.lazyName && !el.dataset.loaded) {
+            el.dataset.loaded = '1';
+            try {
+                const res = await fetch(`/api/teamcolor_search_by_name?type=trait&name=${el.dataset.lazyName}`);
+                const d = await res.json();
+                el.innerHTML = (d.success && d.players && d.players.length)
+                    ? buildTcsPlayersHtml(d.players, uid)
+                    : '<div class="tcs-result-empty">대상 카드가 없습니다.</div>';
+            } catch (e) {
+                delete el.dataset.loaded;
+                el.innerHTML = '<div class="tcs-result-empty">불러오지 못했어요. 다시 펼쳐 주세요.</div>';
+            }
+        }
         const arrow = document.getElementById(`tcs-players-arrow-${uid}`);
         if (arrow) arrow.textContent = arrow.textContent === '▼' ? '▲' : '▼';
     }
@@ -867,6 +975,7 @@
     }
 
     async function searchByName(type, name) {
+        tcsHlStats = [];
         const results = document.getElementById('tcs-results');
         results.innerHTML = `<div class="tcs-result-empty">검색 중...</div>`;
 
@@ -890,6 +999,7 @@
     }
 
     async function searchByStat(stats) {
+        tcsHlStats = stats.map(tcsNoSpace);
         const results = document.getElementById('tcs-results');
         results.innerHTML = `<div class="tcs-result-empty">검색 중...</div>`;
 
@@ -909,6 +1019,10 @@
                 return;
             }
 
+            // 능력치 검색만: 국가·소속 / 특성 묶음은 그대로, 묶음 안에서 찾은 능력치를 많이 주는 순 (같으면 가나다 순 유지)
+            data.results.forEach(r => { r._score = tcsStatScore(r); });
+            data.results.sort((a, b) => ((a.type === 'trait') - (b.type === 'trait')) || (b._score - a._score));
+
             const boxesHtml = data.results.map((r, uid) => {
                 if (r.type === 'trait') {
                     return buildTraitHtml(r, uid, true);
@@ -917,7 +1031,7 @@
                 }
             }).join('<div style="height:14px;"></div>');
 
-            results.innerHTML = boxesHtml;
+            results.innerHTML = tcsCountHtml(`${stats.join(' · ')} 버프 팀컬러`, data.results) + boxesHtml;
         } catch (e) {
             results.innerHTML = `<div class="tcs-result-empty">오류가 발생했습니다.</div>`;
         }
