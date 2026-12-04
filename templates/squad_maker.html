@@ -5578,6 +5578,7 @@
         updateFormationLabel();
         updateTeamColor();
         statCountSquad();
+        saveTabDraft();
     }
 
     // ===== 사이트 사용량 집계: 그린필드가 11명으로 꽉 찰 때 1회 (직전과 같은 11명이면 제외) =====
@@ -6947,6 +6948,88 @@
             console.error('공유 링크 파싱 실패', e);
         }
     }
+
+    // ===== 같은 탭 안에서 만들던 스쿼드 기억 (다른 페이지 갔다 와도·새로고침해도 유지, 탭 닫으면 사라짐) =====
+    // 공유 링크·랭커·구단주로 들어온 경우엔 그쪽 스쿼드가 우선 (복원 안 함)
+    const TAB_DRAFT_KEY = 'fcqSquadTab';
+    let tabDraftReady = false;   // 복원이 끝나기 전엔 저장하지 않음 (빈 화면으로 덮어쓰기 방지)
+    function saveTabDraft() {
+        if (!tabDraftReady || document.documentElement.classList.contains('sm-embed')) return;
+        try {
+            const pack = c => c ? { spid: c.spid, boost: c.boost || 8, image: c.image || null, image_fallback: c.image_fallback || null } : null;
+            if (!Object.values(squadData).some(Boolean) && !benchData.some(Boolean)) {
+                sessionStorage.removeItem(TAB_DRAFT_KEY);
+                return;
+            }
+            const slots = Object.keys(squadData).map(pos => ({
+                pos, top: slotPositions[pos]?.top, left: slotPositions[pos]?.left, card: pack(squadData[pos])
+            }));
+            sessionStorage.setItem(TAB_DRAFT_KEY, JSON.stringify({ f: currentFormation, slots, bench: benchData.map(pack) }));
+        } catch (e) { }
+    }
+    async function restoreTabDraft() {
+        let d = null;
+        try { d = JSON.parse(sessionStorage.getItem(TAB_DRAFT_KEY) || 'null'); } catch (e) { }
+        if (!d || !Array.isArray(d.slots)) return;
+        const bench = Array.isArray(d.bench) ? d.bench.slice(0, BENCH_SIZE) : [];
+        const spids = d.slots.filter(s => s.card).map(s => s.card.spid).concat(bench.filter(Boolean).map(b => b.spid));
+        if (!spids.length) return;
+        const res = await fetch('/api/squad_cards_batch', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ spids })
+        });
+        const cardList = await res.json();
+        if (Object.values(squadData).some(Boolean) || benchData.some(Boolean)) return;   // 불러오는 사이에 유저가 이미 선수를 넣었으면 건드리지 않음
+        const cardMap = {};
+        cardList.forEach(c => { cardMap[String(c.spid)] = c; });
+        const makeCard = saved => {
+            const base = saved && cardMap[String(saved.spid)];
+            if (!base) return null;
+            const card = { ...base, boost: saved.boost };
+            card.image = saved.image || `https://fo4.dn.nexoncdn.co.kr/live/externalAssets/common/playersActionHigh/p${saved.spid}.png`;
+            if (saved.image_fallback) card.image_fallback = saved.image_fallback;
+            return card;
+        };
+
+        if (d.f && FORMATIONS[d.f]) currentFormation = d.f;
+        squadData = {};
+        slotPositions = {};
+        document.getElementById('field-rows').innerHTML = '';
+        d.slots.forEach(s => {
+            const c = (typeof s.top === 'number' && typeof s.left === 'number') ? s : POS_COORDS[s.pos];
+            if (!c) return;
+            slotPositions[s.pos] = { top: c.top, left: c.left };
+            squadData[s.pos] = null;
+            createSlotElement(s.pos);
+        });
+        const placed = [];
+        d.slots.forEach(s => {
+            if (!(s.pos in squadData)) return;
+            const card = makeCard(s.card);
+            if (!card) return;
+            squadData[s.pos] = card;
+            renderSlotCard(s.pos, card);
+            placed.push(card);
+        });
+        benchData = Array(BENCH_SIZE).fill(null);
+        bench.forEach((saved, i) => { benchData[i] = makeCard(saved); });
+        renderBench();
+
+        await Promise.all(placed.concat(benchData.filter(Boolean)).map(c => fetchCardPrice(c)));
+        for (let i = 0; i < BENCH_SIZE; i++) renderBenchSlot(i, false);
+        refreshAllOvr();
+        updateSummary();
+        if (typeof gtag === 'function') gtag('event', 'squad_tab_restore', { players: placed.length });
+    }
+    const tabDraftSkip = shareParam || homeRankerParams.get('ranker_tc') || homeRankerParams.get('owner')
+        || document.documentElement.classList.contains('sm-embed');
+    (tabDraftSkip ? Promise.resolve() : restoreTabDraft())
+        .catch(e => console.error('스쿼드 복원 실패', e))
+        .finally(() => { tabDraftReady = true; saveTabDraft(); });
+    // 다른 페이지로 넘어가거나 앱 전환 직전에 한 번 더 저장 (강화·위치 이동 등 모든 변경 반영)
+    window.addEventListener('pagehide', saveTabDraft);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveTabDraft(); });
 
     // 모달 바깥 클릭 시 닫기
     [
