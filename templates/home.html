@@ -200,6 +200,51 @@
         color: var(--accent-text);
     }
 
+    /* 인기 팀컬러 1~10 / 11~20 전환 (조작이라 상자 없이 글자만) */
+    .home-card-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-shrink: 0;
+    }
+
+    .home-tc-page {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+    }
+
+    .home-tc-page[hidden] {
+        display: none;
+    }
+
+    .home-tc-page button {
+        padding: 2px 4px;
+        background: none;
+        border: none;
+        color: var(--text-secondary);
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        border-radius: 6px;
+    }
+
+    .home-tc-page button:hover {
+        background: var(--bg-main);
+    }
+
+    .home-tc-page button.active {
+        color: var(--accent-text);
+        font-weight: 800;
+    }
+
+    .home-tc-page-sep {
+        color: var(--text-secondary);
+        font-size: 0.8rem;
+        opacity: 0.6;
+    }
+
     .home-tabs {
         display: flex;
         gap: 6px;
@@ -1227,8 +1272,13 @@
     <!-- 인기 팀컬러 -->
     <section class="home-card">
         <div class="home-card-head">
-            <div class="home-card-title"><svg class="home-card-ico" aria-hidden="true"><use href="#hi-trophy"></use></svg>인기 팀컬러 TOP 10<span class="home-card-date" id="homeTcDate"></span></div>
-            <a class="home-card-more" href="/tierlist?tab=card">더보기 →</a>
+            <div class="home-card-title"><svg class="home-card-ico" aria-hidden="true"><use href="#hi-trophy"></use></svg>인기 팀컬러 TOP 20<span class="home-card-date" id="homeTcDate"></span></div>
+            <div class="home-card-right">
+                <div class="home-tc-page" id="homeTcPage" hidden>
+                    <button type="button" class="active" data-page="0">1~10</button><span class="home-tc-page-sep">·</span><button type="button" data-page="1">11~20</button>
+                </div>
+                <a class="home-card-more" href="/tierlist?tab=card">더보기 →</a>
+            </div>
         </div>
         <div class="home-tile-grid home-tc-grid" id="homeTeamcolorList">
             <div class="home-empty" style="grid-column: 1 / -1;">불러오는 중이에요.</div>
@@ -1420,6 +1470,31 @@
         };
         let summary = null;
         let traitSource = 'ranker';
+        let tcPage = 0;   // 인기 팀컬러: 0 = 1~10위, 1 = 11~20위
+
+        function setTcPage(page, method) {
+            if (!summary || page === tcPage || (summary.teamcolors || []).length <= 10) return;
+            tcPage = page;
+            renderTeamcolors();
+            if (typeof gtag === 'function') gtag('event', 'home_tc_page', { page: page ? '11_20' : '1_10', method });
+        }
+        document.getElementById('homeTcPage').addEventListener('click', e => {
+            const btn = e.target.closest('button[data-page]');
+            if (btn) setTcPage(Number(btn.dataset.page), 'button');
+        });
+        // 모바일: 팀컬러 칸을 옆으로 밀어서 넘기기 (왼쪽으로 밀면 11~20, 오른쪽으로 밀면 1~10)
+        (function () {
+            const grid = document.getElementById('homeTeamcolorList');
+            let sx = null, sy = null;
+            grid.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+            grid.addEventListener('touchend', e => {
+                if (sx === null) return;
+                const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+                sx = null;
+                if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+                setTcPage(dx < 0 ? 1 : 0, 'swipe');
+            }, { passive: true });
+        })();
 
         const EMPTY = msg => `<div class="home-empty" style="grid-column: 1 / -1;">${msg}</div>`;
 
@@ -1441,7 +1516,11 @@
             const tcDate = summary.teamcolor_date || '';
             const prevDate = summary.teamcolor_prev_date || '';
             document.getElementById('homeTcDate').textContent = prevDate ? `${prevDate} → ${tcDate}` : tcDate;
-            box.innerHTML = list.map(t => `
+            const pager = document.getElementById('homeTcPage');
+            pager.hidden = list.length <= 10;
+            if (list.length <= 10) tcPage = 0;
+            pager.querySelectorAll('button').forEach(b => b.classList.toggle('active', Number(b.dataset.page) === tcPage));
+            box.innerHTML = list.slice(tcPage * 10, tcPage * 10 + 10).map(t => `
                 <a class="home-tile${t.rank <= 3 ? ' tc-medal tc-m' + t.rank : ''}${typeof t.change === 'number' && t.change >= 3 ? ' tc-hot' : ''}${typeof t.change === 'number' && t.change <= -3 ? ' tc-cold' : ''}" href="/tierlist?tab=card&tc=${encodeURIComponent(t.name)}">
                     <span class="home-tile-rank ${t.rank <= 3 ? 'r' + t.rank : ''}">${t.rank}</span>
                     ${rankChangeHtml(t.change)}

@@ -558,7 +558,7 @@ def home_summary():
     conn = get_db_connection()
     cur = conn.cursor()
 
-    # 인기 팀컬러 TOP 10
+    # 인기 팀컬러 TOP 20
     cur.execute("""
         SELECT crawl_date, x->'_order' AS tc_order, x->'_usage' AS tc_usage, x->'_logos' AS tc_logos
         FROM (
@@ -590,7 +590,7 @@ def home_summary():
             tc_prev_date = f"{prev['crawl_date'].month}월 {prev['crawl_date'].day}일"
         prev_rank = {n: i for i, n in enumerate((prev['tc_order'] or []) if prev else [], 1)}
 
-        for i, name in enumerate((row['tc_order'] or [])[:10], 1):
+        for i, name in enumerate((row['tc_order'] or [])[:20], 1):   # 홈은 10개씩 두 쪽(1~10 / 11~20)으로 보여줌
             cnt = usage.get(name, 0)
             if not prev_rank:
                 change = None              # 비교할 과거 데이터 없음
