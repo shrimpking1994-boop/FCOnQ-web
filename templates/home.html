@@ -245,8 +245,13 @@
         opacity: 0.6;
     }
 
-    /* 인기 팀컬러 제목 줄: 좁은 폰·큰 글자 설정에서도 한 줄 유지 (제목이 두 줄로 밀리지 않게) */
-    .home-tc-head .home-card-title {
+    /* 인기 팀컬러·랭커 스쿼드 제목 줄: 좁은 폰·큰 글자 설정에서도 한 줄 유지 (제목이 두 줄로 밀리지 않게) */
+    .home-squad-head .home-card-more {
+        flex-shrink: 0;
+    }
+
+    .home-tc-head .home-card-title,
+    .home-squad-head .home-card-title {
         min-width: 0;
         white-space: nowrap;
         overflow: hidden;
@@ -259,11 +264,13 @@
             gap: 8px;
         }
 
-        .home-tc-head .home-card-title {
+        .home-tc-head .home-card-title,
+        .home-squad-head .home-card-title {
             font-size: min(1.05rem, 4.4vw);
         }
 
-        .home-tc-head .home-card-ico {
+        .home-tc-head .home-card-ico,
+        .home-squad-head .home-card-ico {
             margin-right: 4px;
         }
 
@@ -273,7 +280,8 @@
 
         .home-tc-head .home-tc-page button,
         .home-tc-head .home-tc-page-sep,
-        .home-tc-head .home-card-more {
+        .home-tc-head .home-card-more,
+        .home-squad-head .home-card-more {
             font-size: min(0.8rem, 3.4vw);
         }
     }
@@ -1250,13 +1258,15 @@
 
         .home-squad-tabs {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             overflow: visible;
         }
 
         .home-squad-tabs .home-tab-btn {
             padding: 6px 0;
             letter-spacing: -0.02em;   /* 100~150억처럼 긴 이름도 칸 안에 여유 있게 */
+            white-space: nowrap;   /* 300~500억이 '억'만 아랫줄로 떨어지지 않게 */
+            font-size: min(0.85rem, 3.4vw);   /* 좁은 폰·큰 글자 설정에서도 칸 안에 들어가게 (보통 폰은 거의 그대로) */
         }
 
         .home-squad-filter {
@@ -1321,7 +1331,7 @@
 
     <!-- 구단가치별 랭커 스쿼드 -->
     <section class="home-card">
-        <div class="home-card-head">
+        <div class="home-card-head home-squad-head">
             <div class="home-card-title"><svg class="home-card-ico" aria-hidden="true"><use href="#hi-field"></use></svg>구단가치별 랭커 스쿼드<span class="home-card-date" id="homeSquadDate"></span></div>
             <a class="home-card-more" href="/squad_maker">스쿼드 메이커 →</a>
         </div>
