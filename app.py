@@ -639,7 +639,9 @@ def home_summary():
     """)
     reviews = [{'spid': r['spid'], 'rating': r['rating'], 'player_name': r['player_name'] or '',
                 'season_img': r['season_img_url'] or '',
-                'content': (r['content'] or '')[:80], 'date': _home_date(r['created_at'])}
+                # 점수만 남긴 빠른 평가는 내용 대신 '10점 만점에 N점'
+                'content': ((r['content'] or '').strip() or (f"10점 만점에 {r['rating']}점" if r['rating'] else ''))[:80],
+                'date': _home_date(r['created_at'])}
                for r in cur.fetchall()]
 
     # 업데이트
@@ -2188,6 +2190,12 @@ def card_detail(spid):
             if review['created_at']:
                 review['created_at'] = review['created_at'].replace(tzinfo=pytz.UTC).astimezone(kst)
             review['ip_display'] = format_ip_display(review.get('author_ip'))            
+        # 빠른 평가 (헤더 아래 평가 줄): 실패해도 카드 페이지는 그대로 뜨게
+        try:
+            card_rating = get_card_rating_summary(cur, spid)
+        except Exception:
+            conn.rollback()
+            card_rating = {'avg': None, 'count': 0}
     finally:
         cur.close()
         conn.close()
@@ -2213,6 +2221,7 @@ def card_detail(spid):
                                                price_history=price_history_data,
                                                trait_teamcolors=trait_teamcolors,
                                                reviews=reviews,
+                                               card_rating=card_rating,
                                                og_title=og_title,
                                                og_description=og_description,
                                                seo_title=seo_title,
@@ -2538,6 +2547,90 @@ def write_player_review(spid):
         conn.close()
 
 
+# ===== 카드 빠른 평가 (카드 상세 헤더 아래: 점수 고르고 등록, 한 줄은 선택) =====
+# 등록하면 player_reviews에 후기 한 줄로 저장 (점수만이어도 후기 수·홈 최근 후기에 포함)
+# is_quick = 빠른 평가로 쓴 후기 표시. 횟수 제한 없음 (평균은 같은 사람 최신 1개만 셈)
+_quick_review_ready = False
+
+def ensure_quick_review_column(cur):
+    """빠른 평가 표시 칸 (서버 켜진 뒤 한 번만 확인)"""
+    global _quick_review_ready
+    if _quick_review_ready:
+        return
+    cur.execute("ALTER TABLE player_reviews ADD COLUMN IF NOT EXISTS is_quick BOOLEAN DEFAULT false")
+    cur.connection.commit()   # 만든 칸이 확실히 남도록 바로 저장
+    _quick_review_ready = True
+
+
+def get_card_rating_summary(cur, spid):
+    """평균·인원. 별점 있는 후기 기준, 같은 사람(회원/IP)은 최신 1개만 셈 (마음 바꾸면 새 점수로)"""
+    ensure_quick_review_column(cur)
+    cur.execute("""
+        SELECT ROUND(AVG(rating)::numeric, 1) AS avg, COUNT(*) AS cnt FROM (
+            SELECT DISTINCT ON (vk) vk, rating FROM (
+                SELECT CASE WHEN user_id IS NOT NULL THEN 'u:' || user_id
+                            ELSE 'ip:' || COALESCE(ip_hash, 'id' || id) END AS vk,
+                       rating, created_at
+                FROM player_reviews
+                WHERE spid = %s AND is_deleted = false AND parent_comment_id IS NULL AND rating IS NOT NULL
+            ) x ORDER BY vk, created_at DESC
+        ) t
+    """, (spid,))
+    row = cur.fetchone()
+    return {'avg': float(row['avg']) if row['avg'] is not None else None,
+            'count': row['cnt'] or 0}
+
+
+def json_write_block(kind):
+    """JSON API용 비회원 작성 제한 확인 (anon_write_block의 JSON 버전)"""
+    if 'user_id' in session:
+        return None
+    ip = get_client_ip()
+    if is_ip_banned(ip):
+        return jsonify({'success': False, 'message': '작성이 제한된 사용자입니다.'}), 403
+    if is_rate_limited(ip, kind):
+        return jsonify({'success': False, 'message': '너무 빠르게 작성하고 있어요. 잠시 후 다시 시도해주세요.'}), 429
+    return None
+
+
+@app.route('/api/card_rating/<int:spid>', methods=['POST'])
+def rate_card(spid):
+    """빠른 평가 등록: 점수(필수) + 한 줄(선택). 비밀번호 없음, 삭제는 같은 IP·같은 회원만"""
+    blocked = json_write_block('review')
+    if blocked:
+        return blocked
+    data = request.get_json(silent=True) or {}
+    try:
+        rating = int(data.get('rating'))
+    except (TypeError, ValueError):
+        rating = 0
+    if not 1 <= rating <= 10:
+        return jsonify({'success': False, 'message': '점수를 먼저 골라 주세요'}), 400
+    content = (data.get('content') or '').strip()[:100]
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        ensure_quick_review_column(cur)
+        if 'user_id' in session:
+            author, user_id, ip_hash, author_ip = session.get('user_name', '회원'), session.get('user_id'), None, None
+        else:
+            author, user_id = ANON_NAME, None
+            ip_hash, author_ip = hash_ip(get_client_ip()), get_client_ip()
+        cur.execute("""
+            INSERT INTO player_reviews
+            (spid, author, content, rating, user_id, password_hash, ip_hash, author_ip, parent_comment_id, is_quick, created_at)
+            VALUES (%s, %s, %s, %s, %s, NULL, %s, %s, NULL, true, %s)
+        """, (spid, author, content, rating, user_id, ip_hash, author_ip, datetime.now(pytz.UTC)))
+        conn.commit()
+        return jsonify({'success': True})
+    except Exception as e:
+        conn.rollback()
+        return jsonify({'success': False, 'message': f'등록 중 오류: {str(e)}'}), 500
+    finally:
+        cur.close()
+        conn.close()
+
+
 @app.route('/player_review/<int:review_id>/admin_delete', methods=['POST'])
 @admin_required
 def admin_delete_player_review(review_id):
@@ -2585,7 +2678,7 @@ def delete_player_review(review_id):
     
     try:
         # 후기 조회
-        cur.execute("SELECT password_hash, spid, user_id FROM player_reviews WHERE id = %s", (review_id,))
+        cur.execute("SELECT password_hash, spid, user_id, ip_hash FROM player_reviews WHERE id = %s", (review_id,))
         review = cur.fetchone()
         
         if not review:
@@ -2602,6 +2695,12 @@ def delete_player_review(review_id):
                 conn.close()
                 return jsonify({'success': False, 'message': '본인이 작성한 후기만 삭제할 수 있습니다'}), 403
             deleted_by = session.get('user_id')
+        elif not review['password_hash']:
+            # 빠른 평점 한 줄 후기(비밀번호 없음): 쓴 IP와 같아야 삭제
+            if not review['ip_hash'] or review['ip_hash'] != hash_ip(get_client_ip()):
+                cur.close()
+                conn.close()
+                return jsonify({'success': False, 'message': '작성한 기기(같은 인터넷)에서만 삭제할 수 있습니다'}), 403
         else:
             # 비로그인 유저가 작성한 후기: 비밀번호 확인
             password = request.form.get('password', '')
