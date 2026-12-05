@@ -411,6 +411,7 @@
     /* 헤더 카드 안 맨 아래 줄 (구분선 위로 카드 정보, 아래로 평가) */
     .card-header-section {
         flex-wrap: wrap;
+        padding-bottom: 14px;   /* 평가 줄 아래도 위(구분선~평가 줄)와 같은 14px로 타이트하게 */
     }
 
     @media (min-width: 769px) {
@@ -426,7 +427,7 @@
         align-items: center;
         flex-wrap: wrap;
         gap: 8px 20px;
-        padding-top: 16px;
+        padding-top: 14px;   /* 구분선~평가 줄 = 평가 줄~카드 아래 (둘 다 14px) */
         border-top: 1px solid var(--border-color);
         text-align: left;
     }
@@ -559,6 +560,10 @@
 
         .cd-rate-ask {
             margin-left: auto;
+        }
+
+        div.card-header-section {
+            padding-bottom: 14px !important;   /* 모바일 기본 여백(20px !important)보다 우선 (선택자 한 단계 강하게) */
         }
 
         .cd-rate-one input {
