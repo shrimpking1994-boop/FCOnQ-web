@@ -245,6 +245,39 @@
         opacity: 0.6;
     }
 
+    /* 인기 팀컬러 제목 줄: 좁은 폰·큰 글자 설정에서도 한 줄 유지 (제목이 두 줄로 밀리지 않게) */
+    .home-tc-head .home-card-title {
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* 좁은 폰: 글자 크기를 화면 폭에 맞춤 (폰 글자 크기 설정을 키워도 한 줄에 들어가게, 보통 폰에선 지금 크기 그대로) */
+    @media (max-width: 400px) {
+        .home-tc-head .home-card-right {
+            gap: 8px;
+        }
+
+        .home-tc-head .home-card-title {
+            font-size: min(1.05rem, 4.4vw);
+        }
+
+        .home-tc-head .home-card-ico {
+            margin-right: 4px;
+        }
+
+        .home-tc-head .home-tc-page button {
+            padding: 2px;
+        }
+
+        .home-tc-head .home-tc-page button,
+        .home-tc-head .home-tc-page-sep,
+        .home-tc-head .home-card-more {
+            font-size: min(0.8rem, 3.4vw);
+        }
+    }
+
     .home-tabs {
         display: flex;
         gap: 6px;
@@ -1271,7 +1304,7 @@
 
     <!-- 인기 팀컬러 -->
     <section class="home-card">
-        <div class="home-card-head">
+        <div class="home-card-head home-tc-head">
             <div class="home-card-title"><svg class="home-card-ico" aria-hidden="true"><use href="#hi-trophy"></use></svg>인기 팀컬러 TOP 20<span class="home-card-date" id="homeTcDate"></span></div>
             <div class="home-card-right">
                 <div class="home-tc-page" id="homeTcPage" hidden>
