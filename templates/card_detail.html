@@ -457,59 +457,89 @@
         white-space: nowrap;
     }
 
-    .cd-rate-star {
-        color: #fbbf24;
-        font-size: 1.05rem;
-    }
-
-    [data-theme="light"] .cd-rate-star {
-        color: #d99a06;
-    }
-
     .cd-rate-val {
-        font-size: 1.25rem;
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+    }
+
+    .cd-rate-val b {
+        font-size: 1.05rem;
         font-weight: 700;
         color: var(--text-primary);
     }
 
     .cd-rate-cnt,
-    .cd-rate-ask,
-    .cd-rate-empty {
+    .cd-rate-ask {
         font-size: 0.85rem;
         color: var(--text-muted);
         white-space: nowrap;
     }
 
-    .cd-rate-empty {
-        color: var(--text-secondary);
-    }
-
     .cd-rate-nums {
-        display: grid;
-        grid-template-columns: repeat(10, 34px);
-        gap: 4px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
     }
 
-    .cd-rate-num {
-        height: 32px;
+    .cd-rate-cells {
+        display: grid;
+        grid-template-columns: repeat(10, 26px);
+        gap: 3px;
+    }
+
+    .cd-rate-cell {
+        height: 24px;
         padding: 0;
-        background: none;
+        background: transparent;
         border: 1px solid var(--border-color);
-        border-radius: 6px;
-        color: var(--text-primary);
-        font-size: 0.85rem;
-        font-weight: 600;
+        border-radius: 4px;
         cursor: pointer;
     }
 
-    .cd-rate-num:hover {
-        background: var(--hover-bg);
+    /* 빈 칸: 구간 색을 아주 옅게 (왼쪽 낮음 → 오른쪽 높음이 처음부터 보이게) */
+    .cd-rate-cell.t-low {
+        background: rgba(229, 72, 77, 0.10);
+        border-color: rgba(229, 72, 77, 0.28);
     }
 
-    .cd-rate-num.on {
-        background: var(--primary-color);
-        border-color: var(--primary-color);
-        color: #fff;
+    .cd-rate-cell.t-mid {
+        background: rgba(245, 165, 36, 0.10);
+        border-color: rgba(245, 165, 36, 0.28);
+    }
+
+    .cd-rate-cell.t-high {
+        background: rgba(48, 164, 108, 0.10);
+        border-color: rgba(48, 164, 108, 0.28);
+    }
+
+    /* 채운 칸: 점수 구간별 색 1~4 빨강 · 5~7 노랑 · 8~10 초록 */
+    .cd-rate-cell.lv-low {
+        background: #e5484d;
+        border-color: #e5484d;
+    }
+
+    .cd-rate-cell.lv-mid {
+        background: #f5a524;
+        border-color: #f5a524;
+    }
+
+    .cd-rate-cell.lv-high {
+        background: #30a46c;
+        border-color: #30a46c;
+    }
+
+    .cd-rate-end {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        white-space: nowrap;
+    }
+
+    .cd-rate-pick {
+        min-width: 2.8em;
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        white-space: nowrap;
     }
 
     .cd-rate-one {
@@ -555,11 +585,12 @@
         }
 
         .cd-rate-top {
-            flex-basis: 100%;
+            flex-basis: 100%;   /* 제목은 왼쪽: 아래 게이지·입력칸 줄과 왼쪽 끝을 맞춤 */
         }
 
-        .cd-rate-ask {
-            margin-left: auto;
+        /* 모바일: 고른 점수 글자는 생략 ('N점으로 등록' 버튼에 이미 나옴) → 별로 [게이지] 최고 좌우 대칭 */
+        .cd-rate-pick {
+            display: none;
         }
 
         div.card-header-section {
@@ -578,8 +609,16 @@
 
         .cd-rate-nums {
             width: 100%;
+            gap: 6px;
+        }
+
+        .cd-rate-cells {
+            flex: 1;
             grid-template-columns: repeat(10, minmax(0, 1fr));
-            gap: 3px;
+        }
+
+        .cd-rate-cell {
+            height: 28px;
         }
     }
 
@@ -1488,18 +1527,23 @@
     {% set cr = card_rating or {'avg': None, 'count': 0} %}
     <div class="cd-rate" id="cdRate" data-spid="{{ card.spid }}">
         <div class="cd-rate-top">
-            <span class="cd-rate-label">선수 평가</span>
+            <span class="cd-rate-label">써 보니 몇 점?</span>
+            {% if cr.count %}
             <div class="cd-rate-avg" id="cdRateAvg">
-                {% if cr.count %}
-                <span class="cd-rate-star">★</span><span class="cd-rate-val">{{ cr.avg }}</span><span class="cd-rate-cnt">{{ cr.count }}명</span>
-                {% else %}
-                <span class="cd-rate-empty">이 선수를 써 보셨나요?</span>
-                {% endif %}
+                <span class="cd-rate-val">평균 <b>{{ cr.avg }}</b>점</span><span class="cd-rate-cnt">· {{ cr.count }}명</span>
             </div>
+            {% endif %}
             <span class="cd-rate-ask" id="cdRateAsk"></span>
         </div>
-        <div class="cd-rate-nums" role="group" aria-label="이 카드 평점 (1~10점)">
-            {% for n in range(1, 11) %}<button type="button" class="cd-rate-num" data-score="{{ n }}">{{ n }}</button>{% endfor %}
+        <!-- 점수 게이지: 누른 칸까지 차오름 (숫자 네모는 강화 단계, 별은 개인기로 읽혀서 막대로)
+             빈 칸도 구간 색으로 아주 옅게 물들이고 양 끝에 '별로 · 최고'를 달아 방향을 알려 줌 -->
+        <div class="cd-rate-nums">
+            <span class="cd-rate-end">별로</span>
+            <div class="cd-rate-cells" role="group" aria-label="이 선수 점수 (1~10점)">
+                {% for n in range(1, 11) %}<button type="button" class="cd-rate-cell {{ 't-low' if n <= 4 else ('t-mid' if n <= 7 else 't-high') }}" data-score="{{ n }}" aria-label="{{ n }}점"></button>{% endfor %}
+            </div>
+            <span class="cd-rate-end">최고</span>
+            <span class="cd-rate-pick" id="cdRatePick"></span>
         </div>
         <div class="cd-rate-one" id="cdRateOne" hidden>
             <input type="text" id="cdRateText" maxlength="100" placeholder="한 줄 후기 (선택)" autocomplete="off">
@@ -2365,15 +2409,34 @@
         const one = document.getElementById('cdRateOne');
         const text = document.getElementById('cdRateText');
         const sendBtn = document.getElementById('cdRateSend');
-        const nums = box.querySelectorAll('.cd-rate-num');
+        const cells = box.querySelectorAll('.cd-rate-cell');
+        const pickText = document.getElementById('cdRatePick');
         let picked = 0;
+        let pickLogged = false;
 
-        nums.forEach(btn => btn.addEventListener('click', function () {
-            picked = Number(this.dataset.score);
-            nums.forEach(b => b.classList.toggle('on', b === this));
-            one.hidden = false;
-            updateSendLabel();
-        }));
+        // n칸까지 채우기 (0이면 비우기). 색은 점수 구간별
+        function fill(n) {
+            const lv = n <= 4 ? 'lv-low' : n <= 7 ? 'lv-mid' : 'lv-high';
+            cells.forEach((c, i) => {
+                c.classList.remove('lv-low', 'lv-mid', 'lv-high');
+                if (i < n) c.classList.add(lv);
+            });
+            pickText.textContent = n ? `${n}점` : '';
+        }
+
+        cells.forEach(cell => {
+            const n = Number(cell.dataset.score);
+            cell.addEventListener('mouseenter', () => fill(n));   // PC: 올려 두면 미리 차오름
+            cell.addEventListener('click', () => {
+                picked = n;
+                fill(n);
+                one.hidden = false;
+                updateSendLabel();
+                // 게이지를 누른 사람 수 (등록까지 갔는지 비교용, 페이지당 1번)
+                if (!pickLogged && typeof gtag === 'function') { gtag('event', 'card_quick_pick', { spid: spid, score: n }); pickLogged = true; }
+            });
+        });
+        box.querySelector('.cd-rate-cells').addEventListener('mouseleave', () => fill(picked));
 
         function send() {
             if (!picked) { alert('점수를 먼저 골라 주세요'); return; }
