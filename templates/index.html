@@ -67,7 +67,18 @@
         window.dataLayer = window.dataLayer || [];
         function gtag() { dataLayer.push(arguments); }
         gtag('js', new Date());
-        gtag('config', 'G-7W0Y1VQK3C');
+        // 실행 방식(아이폰 홈 화면 · 안드로이드 앱 · 브라우저) → GA 맞춤 측정기준 launch_mode
+        var fcqLaunchMode = 'browser';
+        try {
+            var fcqUa = navigator.userAgent || '';
+            var fcqIOS = /iPhone|iPad|iPod/i.test(fcqUa) || (/Macintosh/i.test(fcqUa) && navigator.maxTouchPoints > 1);
+            var fcqApp = navigator.standalone === true ||
+                window.matchMedia('(display-mode: standalone)').matches ||
+                window.matchMedia('(display-mode: fullscreen)').matches ||
+                document.referrer.indexOf('android-app://') === 0;
+            if (fcqApp) fcqLaunchMode = fcqIOS ? 'ios_home' : (/Android/i.test(fcqUa) ? 'android_app' : 'desktop_app');
+        } catch (e) { }
+        gtag('config', 'G-7W0Y1VQK3C', { launch_mode: fcqLaunchMode });
     </script>
 
 
