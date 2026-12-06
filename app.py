@@ -3926,27 +3926,83 @@ def get_keyboard_stats():
 # ===== 스쿼드 메이커 캡처용 이미지 통로 =====
 # 넥슨 이미지를 우리 서버를 거쳐 전달 (브라우저 보안 규칙 때문에 캡처 시 필요)
 IMG_PROXY_HOSTS = ('nexoncdn.co.kr', 'nexon.com')
+IMG_PROXY_MAX_BYTES = 3 * 1024 * 1024        # 이미지 1장 최대 크기
+IMG_CACHE_MAX_BYTES = 24 * 1024 * 1024       # 서버가 기억해 두는 이미지 총량 (넘으면 오래 안 쓴 것부터 지움)
+IMG_CACHE_TTL = 24 * 3600                    # 하루 지나면 다시 받아 옴
+IMG_BATCH_MAX_URLS = 60                      # 묶어 받기 한 번에 최대 장수
+IMG_BATCH_THREADS = 8                        # 넥슨에서 동시에 받는 장수
 
-@app.route('/img_proxy')
-def img_proxy():
-    url = request.args.get('url', '')
+from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
+_img_cache = OrderedDict()                   # url -> (저장 시각, Content-Type, 데이터)
+_img_cache_bytes = 0
+_img_cache_lock = threading.Lock()
+
+
+def img_proxy_allowed(url):
     parsed = urllib.parse.urlparse(url)
     host = (parsed.hostname or '').lower()
-    allowed = any(host == h or host.endswith('.' + h) for h in IMG_PROXY_HOSTS)
-    if parsed.scheme not in ('http', 'https') or not allowed:
-        abort(400)
+    return parsed.scheme in ('http', 'https') and any(host == h or host.endswith('.' + h) for h in IMG_PROXY_HOSTS)
+
+
+def fetch_proxy_image(url):
+    """넥슨 이미지 받아 오기 (서버 기억 우선). 실패하면 None"""
+    global _img_cache_bytes
+    now = time.time()
+    with _img_cache_lock:
+        hit = _img_cache.get(url)
+        if hit and now - hit[0] < IMG_CACHE_TTL:
+            _img_cache.move_to_end(url)
+            return hit[1], hit[2]
     try:
         req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (FCOnQ image proxy)'})
         with urllib.request.urlopen(req, timeout=8) as r:
             ctype = r.headers.get('Content-Type', '')
-            data = r.read(3 * 1024 * 1024 + 1)
+            data = r.read(IMG_PROXY_MAX_BYTES + 1)
     except Exception:
+        return None
+    if not ctype.startswith('image/') or len(data) > IMG_PROXY_MAX_BYTES:
+        return None
+    with _img_cache_lock:
+        old = _img_cache.pop(url, None)
+        if old:
+            _img_cache_bytes -= len(old[2])
+        _img_cache[url] = (now, ctype, data)
+        _img_cache_bytes += len(data)
+        while _img_cache_bytes > IMG_CACHE_MAX_BYTES and _img_cache:
+            _, (_, _, d) = _img_cache.popitem(last=False)
+            _img_cache_bytes -= len(d)
+    return ctype, data
+
+
+@app.route('/img_proxy')
+def img_proxy():
+    url = request.args.get('url', '')
+    if not img_proxy_allowed(url):
+        abort(400)
+    got = fetch_proxy_image(url)
+    if not got:
         abort(404)
-    if not ctype.startswith('image/') or len(data) > 3 * 1024 * 1024:
-        abort(404)
-    resp = Response(data, mimetype=ctype)
+    resp = Response(got[1], mimetype=got[0])
     resp.headers['Cache-Control'] = 'public, max-age=86400'
     return resp
+
+
+@app.route('/api/img_proxy_batch', methods=['POST'])
+def img_proxy_batch():
+    """캡처용 이미지 묶어 받기: 브라우저는 1번만 요청, 서버가 넥슨에서 동시에 받아 한꺼번에 돌려줌
+    응답: {url: 'data:image/...;base64,...' 또는 null}"""
+    data = request.get_json(silent=True) or {}
+    urls = [u for u in (data.get('urls') or []) if isinstance(u, str)]
+    urls = list(dict.fromkeys(u for u in urls if img_proxy_allowed(u)))[:IMG_BATCH_MAX_URLS]
+    if not urls:
+        return jsonify({})
+    with ThreadPoolExecutor(max_workers=min(IMG_BATCH_THREADS, len(urls))) as pool:
+        results = list(pool.map(fetch_proxy_image, urls))
+    out = {}
+    for u, got in zip(urls, results):
+        out[u] = f"data:{got[0].split(';')[0]};base64,{base64.b64encode(got[1]).decode()}" if got else None
+    return jsonify(out)
 
 @app.route('/api/squad_tierlist_teamcolors')
 def squad_tierlist_teamcolors():

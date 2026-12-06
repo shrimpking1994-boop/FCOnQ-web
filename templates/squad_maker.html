@@ -5357,9 +5357,34 @@
     const captureImgCache = new Map();
 
     // 다른 사이트(넥슨) 이미지는 우리 서버 통로를 거쳐 데이터로 바꿔 넣기
+    // 아직 안 받은 이미지는 서버에 한 번에 묶어 요청 (한 장씩 22번 → 1번). 실패해도 아래에서 한 장씩 다시 받음
+    async function prefetchCaptureImages(root) {
+        const need = [...new Set([...root.querySelectorAll('img')].map(img => {
+            const src = img.currentSrc || img.src;
+            if (!src || src.startsWith('data:') || img.style.display === 'none') return null;
+            try {
+                const abs = new URL(src, location.href);
+                return abs.origin === location.origin ? null : abs.href;
+            } catch (e) { return null; }
+        }).filter(u => u && !captureImgCache.has(u)))];
+        if (!need.length) return;
+        try {
+            const res = await fetch('/api/img_proxy_batch', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ urls: need })
+            });
+            if (!res.ok) return;
+            const got = await res.json();
+            if (captureImgCache.size + need.length > 300) captureImgCache.clear();
+            Object.entries(got).forEach(([u, dataUrl]) => { if (dataUrl) captureImgCache.set(u, dataUrl); });
+        } catch (e) { }
+    }
+
     async function inlineCaptureImages(root) {
         const restore = [];
         const blank = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+        await prefetchCaptureImages(root);
         await Promise.all([...root.querySelectorAll('img')].map(async img => {
             const src = img.currentSrc || img.src;
             if (!src || src.startsWith('data:') || img.style.display === 'none') return;
