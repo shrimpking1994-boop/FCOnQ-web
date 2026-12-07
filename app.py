@@ -35,6 +35,15 @@ app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=7)
 # 요청 크기 상한 10MB (가장 큰 글이 약 1MB · 2026-12 기준, 사진은 에디터가 1200px JPEG로 압축)
 app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024
 
+@app.after_request
+def add_security_headers(resp):
+    """브라우저 기본 보안 설정 (모든 응답)"""
+    resp.headers.setdefault('X-Content-Type-Options', 'nosniff')     # 파일 형식 추측 금지
+    resp.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')         # 다른 사이트가 우리 화면을 몰래 끼워 넣기 금지
+    resp.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+    return resp
+
+
 @app.errorhandler(413)
 def request_too_large(e):
     """10MB 넘는 요청: API는 JSON, 글쓰기 등 화면은 알림 후 뒤로"""
@@ -1302,7 +1311,11 @@ def community_post_image(post_id):
         conn.close()
     src = first_post_image(row['content']) if row else None
     if src and src.startswith(('http://', 'https://')):
-        return redirect(src)
+        # 외부 주소는 넥슨 이미지 서버(https)만 넘겨줌 — 다른 사이트로 보내는 통로(피싱 악용) 방지
+        host = (urllib.parse.urlparse(src).hostname or '').lower()
+        if src.startswith('https://') and (host == 'nexoncdn.co.kr' or host.endswith('.nexoncdn.co.kr')):
+            return redirect(src)
+        abort(404)
     if not src or not src.startswith('data:image/'):
         abort(404)
     header, _, data = src.partition(',')
@@ -1511,7 +1524,8 @@ def add_comment(post_id):
         
     except Exception as e:
         conn.rollback()
-        return jsonify({'success': False, 'message': f'댓글 작성 중 오류 발생: {str(e)}'}), 500
+        print(f"[오류] {request.path}: {e}")  # 자세한 내용은 서버 로그에만
+        return jsonify({'success': False, 'message': '댓글 작성 중 오류 발생'}), 500
     finally:
         cur.close()
         conn.close()
@@ -1563,7 +1577,8 @@ def delete_post(post_id):
         
     except Exception as e:
         conn.rollback()
-        return jsonify({'success': False, 'message': f'삭제 중 오류가 발생했습니다: {str(e)}'}), 500
+        print(f"[오류] {request.path}: {e}")  # 자세한 내용은 서버 로그에만
+        return jsonify({'success': False, 'message': '삭제 중 오류가 발생했습니다'}), 500
     finally:
         cur.close()
         conn.close()
@@ -1602,7 +1617,8 @@ def toggle_notice(post_id):
         
     except Exception as e:
         conn.rollback()
-        return jsonify({'success': False, 'message': f'오류가 발생했습니다: {str(e)}'}), 500
+        print(f"[오류] {request.path}: {e}")  # 자세한 내용은 서버 로그에만
+        return jsonify({'success': False, 'message': '오류가 발생했습니다'}), 500
     finally:
         cur.close()
         conn.close()        
@@ -1637,7 +1653,8 @@ def admin_delete_post(post_id):
         
     except Exception as e:
         conn.rollback()
-        return jsonify({'success': False, 'message': f'삭제 중 오류가 발생했습니다: {str(e)}'}), 500
+        print(f"[오류] {request.path}: {e}")  # 자세한 내용은 서버 로그에만
+        return jsonify({'success': False, 'message': '삭제 중 오류가 발생했습니다'}), 500
     finally:
         cur.close()
         conn.close()
@@ -1681,7 +1698,8 @@ def admin_ban_ip():
         return jsonify({'success': True, 'message': msg})
     except Exception as e:
         conn.rollback()
-        return jsonify({'success': False, 'message': f'오류가 발생했습니다: {str(e)}'}), 500
+        print(f"[오류] {request.path}: {e}")  # 자세한 내용은 서버 로그에만
+        return jsonify({'success': False, 'message': '오류가 발생했습니다'}), 500
     finally:
         cur.close()
         conn.close()
@@ -1719,7 +1737,8 @@ def admin_delete_comment(comment_id):
         
     except Exception as e:
         conn.rollback()
-        return jsonify({'success': False, 'message': f'삭제 중 오류가 발생했습니다: {str(e)}'}), 500
+        print(f"[오류] {request.path}: {e}")  # 자세한 내용은 서버 로그에만
+        return jsonify({'success': False, 'message': '삭제 중 오류가 발생했습니다'}), 500
     finally:
         cur.close()
         conn.close()
@@ -1772,7 +1791,8 @@ def delete_comment(comment_id):
         
     except Exception as e:
         conn.rollback()
-        return jsonify({'success': False, 'message': f'삭제 중 오류가 발생했습니다: {str(e)}'}), 500
+        print(f"[오류] {request.path}: {e}")  # 자세한 내용은 서버 로그에만
+        return jsonify({'success': False, 'message': '삭제 중 오류가 발생했습니다'}), 500
     finally:
         cur.close()
         conn.close()
@@ -1901,9 +1921,10 @@ def edit_post_submit(post_id):
         
     except Exception as e:
         conn.rollback()
+        print(f"[오류] {request.path}: {e}")  # 자세한 내용은 서버 로그에만
         return f"""
             <script>
-                alert('수정 중 오류가 발생했습니다: {str(e)}');
+                alert('수정 중 오류가 발생했습니다');
                 history.back();
             </script>
         """, 500
@@ -2352,7 +2373,8 @@ def squad_requests():
         return jsonify({'success': True, 'posts': result})
     except Exception as e:
         conn.rollback()
-        return jsonify({'success': False, 'message': str(e)}), 500
+        print(f"[오류] {request.path}: {e}")  # 자세한 내용은 서버 로그에만
+        return jsonify({'success': False, 'message': '오류가 발생했습니다'}), 500
     finally:
         cur.close()
         conn.close()
@@ -2436,7 +2458,8 @@ def squad_rate(post_id, choice):
         return jsonify(data)
     except Exception as e:
         conn.rollback()
-        return jsonify({'success': False, 'message': f'평가 중 오류가 발생했습니다: {e}'}), 500
+        print(f"[오류] {request.path}: {e}")  # 자세한 내용은 서버 로그에만
+        return jsonify({'success': False, 'message': '평가 중 오류가 발생했습니다'}), 500
     finally:
         cur.close()
         conn.close()
@@ -2516,7 +2539,8 @@ def vote_post(post_id, vote_type):
         
     except Exception as e:
         conn.rollback()
-        return jsonify({'success': False, 'message': str(e)}), 500
+        print(f"[오류] {request.path}: {e}")  # 자세한 내용은 서버 로그에만
+        return jsonify({'success': False, 'message': '오류가 발생했습니다'}), 500
     
     finally:
         cur.close()
@@ -2578,7 +2602,8 @@ def write_player_review(spid):
         
     except Exception as e:
         conn.rollback()
-        return jsonify({'success': False, 'message': f'작성 중 오류: {str(e)}'}), 500
+        print(f"[오류] {request.path}: {e}")  # 자세한 내용은 서버 로그에만
+        return jsonify({'success': False, 'message': '작성 중 오류가 발생했습니다'}), 500
     finally:
         cur.close()
         conn.close()
@@ -2662,7 +2687,8 @@ def rate_card(spid):
         return jsonify({'success': True})
     except Exception as e:
         conn.rollback()
-        return jsonify({'success': False, 'message': f'등록 중 오류: {str(e)}'}), 500
+        print(f"[오류] {request.path}: {e}")  # 자세한 내용은 서버 로그에만
+        return jsonify({'success': False, 'message': '등록 중 오류가 발생했습니다'}), 500
     finally:
         cur.close()
         conn.close()
@@ -2701,7 +2727,8 @@ def admin_delete_player_review(review_id):
         
     except Exception as e:
         conn.rollback()
-        return jsonify({'success': False, 'message': f'삭제 중 오류가 발생했습니다: {str(e)}'}), 500
+        print(f"[오류] {request.path}: {e}")  # 자세한 내용은 서버 로그에만
+        return jsonify({'success': False, 'message': '삭제 중 오류가 발생했습니다'}), 500
     finally:
         cur.close()
         conn.close()
@@ -2760,7 +2787,8 @@ def delete_player_review(review_id):
         
     except Exception as e:
         conn.rollback()
-        return jsonify({'success': False, 'message': f'삭제 중 오류가 발생했습니다: {str(e)}'}), 500
+        print(f"[오류] {request.path}: {e}")  # 자세한 내용은 서버 로그에만
+        return jsonify({'success': False, 'message': '삭제 중 오류가 발생했습니다'}), 500
     finally:
         cur.close()
         conn.close()
@@ -2834,7 +2862,8 @@ def vote_player_review(review_id, vote_type):
         
     except Exception as e:
         conn.rollback()
-        return jsonify({'success': False, 'message': str(e)}), 500
+        print(f"[오류] {request.path}: {e}")  # 자세한 내용은 서버 로그에만
+        return jsonify({'success': False, 'message': '오류가 발생했습니다'}), 500
     
     finally:
         cur.close()
@@ -2912,7 +2941,7 @@ def auth_callback():
         
     except Exception as e:
         print(f"OAuth 에러: {e}")
-        return f"로그인 중 오류가 발생했습니다: {str(e)}", 500
+        return "로그인 중 오류가 발생했습니다", 500
 
 
 @app.route('/logout')
@@ -3427,7 +3456,8 @@ def search_miniface():
         import traceback
         error_detail = traceback.format_exc()
         print(f"검색 오류 상세: {error_detail}")
-        return jsonify({'success': False, 'message': f'검색 중 오류가 발생했습니다: {str(e)}'}), 500
+        print(f"[오류] {request.path}: {e}")  # 자세한 내용은 서버 로그에만
+        return jsonify({'success': False, 'message': '검색 중 오류가 발생했습니다'}), 500
 
 
 @app.route('/api/get_tierlist_data')
