@@ -3,7 +3,7 @@ FC온라인 선수 카드 웹 애플리케이션
 Flask + PostgreSQL
 """
 
-from flask import Flask, render_template, request, jsonify, redirect, url_for, session, Response, abort
+from flask import Flask, render_template, request, jsonify, redirect, url_for, session, Response, abort, make_response
 import base64
 from functools import wraps
 from authlib.integrations.flask_client import OAuth
@@ -32,6 +32,16 @@ app.config['SESSION_COOKIE_SECURE'] = True  # HTTPS only
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=7)
+# 요청 크기 상한 10MB (가장 큰 글이 약 1MB · 2026-12 기준, 사진은 에디터가 1200px JPEG로 압축)
+app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024
+
+@app.errorhandler(413)
+def request_too_large(e):
+    """10MB 넘는 요청: API는 JSON, 글쓰기 등 화면은 알림 후 뒤로"""
+    msg = '내용이 너무 커요. 사진 수를 줄여서 다시 시도해주세요.'
+    if request.path.startswith('/api/') or request.is_json:
+        return jsonify({'success': False, 'message': msg}), 413
+    return Response(f"<script>alert({json.dumps(msg)});history.back();</script>", 413, mimetype='text/html')
 
 # OAuth 설정
 oauth = OAuth(app)
@@ -80,11 +90,31 @@ def hash_password(password):
     import hashlib
     return hashlib.sha256(password.encode()).hexdigest()
 
+_PW_FAILS = {}            # IP → 최근 비밀번호 실패 시각들
+PW_FAIL_LIMIT = 5         # 10분에 5번 틀리면
+PW_FAIL_WINDOW = 600      # 10분 동안 시도 막음
+
 def verify_password(password, password_hash):
-    """비밀번호 검증"""
-    if not password or not password_hash:
-        return False
-    return hash_password(password) == password_hash
+    """비밀번호 검증 (비회원 글·댓글·후기 삭제/수정용) — 같은 IP가 10분에 5번 틀리면 잠시 막음"""
+    ip = get_client_ip()
+    now = time.time()
+    fails = [t for t in _PW_FAILS.get(ip, []) if now - t < PW_FAIL_WINDOW]
+    if len(fails) >= PW_FAIL_LIMIT:
+        _PW_FAILS[ip] = fails
+        msg = '비밀번호를 여러 번 틀렸어요. 10분 뒤에 다시 시도해주세요.'
+        if request.path.endswith('/edit/auth'):
+            abort(Response(f"<script>alert({json.dumps(msg)});history.back();</script>", 429, mimetype='text/html'))
+        abort(make_response(jsonify({'success': False, 'message': msg}), 429))
+    ok = bool(password and password_hash) and hash_password(password) == password_hash
+    if ok:
+        _PW_FAILS.pop(ip, None)
+    else:
+        fails.append(now)
+        _PW_FAILS[ip] = fails
+        if len(_PW_FAILS) > 5000:   # 메모리 보호: 오래된 IP 정리
+            for k in [k for k, v in _PW_FAILS.items() if not v or now - v[-1] >= PW_FAIL_WINDOW]:
+                _PW_FAILS.pop(k, None)
+    return ok
 
 def admin_required(f):
     """관리자 권한 확인 데코레이터"""
@@ -925,6 +955,7 @@ _POST_ALLOWED_ATTRS = {
     'li': {'data-list'},
     'pre': {'spellcheck'},
 }
+_POST_DATA_IMG = re.compile(r'^data:image/(png|jpe?g|gif|webp);base64,', re.I)
 _POST_VIDEO_SRC = re.compile(r'^https://(www\.)?(youtube\.com|youtube-nocookie\.com)/embed/[\w\-]+')
 
 
@@ -932,7 +963,8 @@ def _post_attr_filter(tag, attr, value):
     if tag == 'iframe' and attr == 'src':
         return value if _POST_VIDEO_SRC.match(value) else None  # 유튜브 영상만 허용
     if tag == 'img' and attr == 'src':
-        return value if value.startswith(('https://', 'http://', 'data:image/')) else None
+        # data: 이미지는 일반 사진 형식만 (SVG는 코드 실행 가능해서 제외)
+        return value if value.startswith(('https://', 'http://')) or _POST_DATA_IMG.match(value) else None
     if tag == 'a' and attr == 'href':
         return value if value.startswith(('https://', 'http://', '/')) else None
     if attr == 'class':
@@ -1274,13 +1306,16 @@ def community_post_image(post_id):
     if not src or not src.startswith('data:image/'):
         abort(404)
     header, _, data = src.partition(',')
-    mime = header[5:].split(';')[0]
+    mime = header[5:].split(';')[0].lower()
+    if mime not in ('image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp'):
+        abort(404)   # SVG 등은 내보내지 않음 (fconq.com 주소에서 코드 실행 방지)
     try:
         img = base64.b64decode(data)
     except Exception:
         abort(404)
     resp = Response(img, mimetype=mime)
     resp.headers['Cache-Control'] = 'public, max-age=86400'
+    resp.headers['X-Content-Type-Options'] = 'nosniff'
     return resp        
 
 
