@@ -430,6 +430,7 @@
         padding-top: 14px;   /* 구분선~평가 줄 = 평가 줄~카드 아래 (둘 다 14px) */
         border-top: 1px solid var(--border-color);
         text-align: left;
+        min-width: 0;
     }
 
     .cd-rate-top {
@@ -556,6 +557,7 @@
     .cd-rate-one input {
         flex: 1;
         min-width: 0;
+        width: 0;   /* 입력칸 기본 폭(약 200px)이 줄지 않아 폰 글자 크게 설정 시 화면 밖으로 밀리던 문제 → flex로만 늘어나게 */
         height: 36px;
         background: var(--bg-main);
         border: 1px solid var(--border-color);
