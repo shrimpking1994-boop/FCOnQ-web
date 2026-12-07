@@ -629,7 +629,7 @@ def home_summary():
 
     # 최근 선수 후기 (답글 제외)
     cur.execute("""
-        SELECT r.spid, r.rating, r.content, r.created_at, pc.player_name, s.season_img_url
+        SELECT r.id, r.spid, r.rating, r.content, r.created_at, pc.player_name, s.season_img_url
         FROM player_reviews r
         LEFT JOIN player_cards pc ON pc.spid = r.spid
         LEFT JOIN seasons s ON s.season_id = CAST(LEFT(r.spid::text, 3) AS INTEGER)
@@ -637,7 +637,9 @@ def home_summary():
         ORDER BY r.created_at DESC
         LIMIT 6
     """)
-    reviews = [{'spid': r['spid'], 'rating': r['rating'], 'player_name': r['player_name'] or '',
+    reviews = [{'id': r['id'], 'spid': r['spid'], 'rating': r['rating'], 'player_name': r['player_name'] or '',
+                # 점수만 남긴 후기 → 홈에서 게이지/문구 번갈아 표시
+                'quick': not (r['content'] or '').strip() and bool(r['rating']),
                 'season_img': r['season_img_url'] or '',
                 # 점수만 남긴 빠른 평가는 내용 대신 '10점 만점에 N점'
                 'content': ((r['content'] or '').strip() or (f"10점 만점에 {r['rating']}점" if r['rating'] else ''))[:80],
