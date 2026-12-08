@@ -451,25 +451,6 @@
         display: none;
     }
 
-    .cd-rate-avg {
-        display: flex;
-        align-items: baseline;
-        gap: 5px;
-        white-space: nowrap;
-    }
-
-    .cd-rate-val {
-        font-size: 0.85rem;
-        color: var(--text-secondary);
-    }
-
-    .cd-rate-val b {
-        font-size: 1.05rem;
-        font-weight: 700;
-        color: var(--text-primary);
-    }
-
-    .cd-rate-cnt,
     .cd-rate-ask {
         font-size: 0.85rem;
         color: var(--text-muted);
@@ -640,6 +621,21 @@
     .rv-head-count {
         color: var(--primary-color);
         font-size: 1rem;
+    }
+
+    /* 심플 평가 평균 (평가하는 곳이 아니라 후기 보는 곳에 표시, 인원은 후기 수와 헷갈려서 뺌) */
+    .rv-head-avg {
+        margin-left: 4px;
+        font-size: 0.85rem;
+        font-weight: 400;
+        color: var(--text-muted);
+        white-space: nowrap;
+    }
+
+    .rv-head-avg b {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--text-primary);
     }
 
     .rv-write-btn {
@@ -1526,15 +1522,9 @@
         </div>
     </div>
     <!-- 빠른 평가: 탭을 열지 않아도 점수 고르고 등록 (한 줄은 선택, 점수만이어도 후기로 셈) -->
-    {% set cr = card_rating or {'avg': None, 'count': 0} %}
     <div class="cd-rate" id="cdRate" data-spid="{{ card.spid }}">
         <div class="cd-rate-top">
             <span class="cd-rate-label">써 보니 몇 점?</span>
-            {% if cr.count %}
-            <div class="cd-rate-avg" id="cdRateAvg">
-                <span class="cd-rate-val">평균 <b>{{ cr.avg }}</b>점</span><span class="cd-rate-cnt">· {{ cr.count }}명</span>
-            </div>
-            {% endif %}
             <span class="cd-rate-ask" id="cdRateAsk"></span>
         </div>
         <!-- 점수 게이지: 누른 칸까지 차오름 (숫자 네모는 강화 단계, 별은 개인기로 읽혀서 막대로)
@@ -1553,7 +1543,7 @@
         </div>
     </div>
     <script>
-        // 이 브라우저에서 이미 평가한 카드면 숫자 버튼만 숨김 (평균은 유지). IP가 아니라 브라우저 기준이라 PC방에서도 본인만 숨겨짐
+        // 이 브라우저에서 이미 평가한 카드면 숫자 버튼만 숨김. IP가 아니라 브라우저 기준이라 PC방에서도 본인만 숨겨짐
         (function () {
             try {
                 const rated = JSON.parse(localStorage.getItem('fcqRatedCards') || '[]');
@@ -1882,7 +1872,7 @@
 <div id="tab-review" style="display: none;">
     <div class="rv-wrap">
         <div class="rv-head">
-            <h4 class="mb-0">선수 후기 <span class="rv-head-count">{{ review_count }}</span></h4>
+            <h4 class="mb-0">선수 후기 <span class="rv-head-count">{{ review_count }}</span>{% if card_rating and card_rating.count %}<span class="rv-head-avg">· 평균 <b>{{ card_rating.avg }}</b>점</span>{% endif %}</h4>
             <button type="button" id="toggleWriteBtn" class="rv-write-btn" onclick="toggleWriteForm()">✍️ 후기 작성</button>
         </div>
 
