@@ -3962,11 +3962,21 @@ def get_keyboard_stats():
             ORDER BY crawl_date DESC LIMIT 1
         """)
         row = cur.fetchone()
+        # 일주일 전 데이터 (변동 표시용). 그날이 비었으면 그 앞 3일 안에서 가장 가까운 날
+        prev_row = None
+        if row:
+            cur.execute("""
+                SELECT crawl_date, data FROM card_tierlist_keyboard
+                WHERE crawl_date <= %s - 7 AND crawl_date >= %s - 10
+                ORDER BY crawl_date DESC LIMIT 1
+            """, (row['crawl_date'], row['crawl_date']))
+            prev_row = cur.fetchone()
         cur.execute("SELECT team_name, logo_url FROM team_logos")
         table_logos = {r['team_name']: r['logo_url'] for r in cur.fetchall()}
     except Exception:
         conn.rollback()
         row = None
+        prev_row = None
     finally:
         cur.close()
         conn.close()
@@ -3987,8 +3997,27 @@ def get_keyboard_stats():
     for r in data.get('top_keyboard', []):
         r['logo'] = table_logos.get(r.get('teamcolor')) or r.get('logo')
 
+    # 일주일 전 요약: 전체 인원 · 평균 구단가치 · 팀컬러 순위 (구간별·키보드 랭커는 출렁임이 커서 비교 안 함)
+    prev = None
+    if prev_row:
+        pdata = prev_row['data']
+        if isinstance(pdata, str):
+            pdata = json.loads(pdata)
+        pdev = pdata.get('devices') or {}
+        pd_ = prev_row['crawl_date']
+        prev = {
+            'date': f"{pd_.month}월 {pd_.day}일",
+            'totals': pdata.get('totals') or {},
+            'avg_value': {k: (v or {}).get('avg_value') for k, v in pdev.items()},
+            'tc_rank': {
+                k: {t['name']: i + 1 for i, t in enumerate(
+                    [t for t in (v or {}).get('teamcolors', []) if t.get('name') not in TIERLIST_EXCLUDE_TEAMCOLORS])}
+                for k, v in pdev.items()
+            },
+        }
+
     d = row['crawl_date']
-    return jsonify({'success': True, 'date': f"{d.month}월 {d.day}일", 'data': data})
+    return jsonify({'success': True, 'date': f"{d.month}월 {d.day}일", 'data': data, 'prev': prev})
 
 # ===== 스쿼드 메이커 캡처용 이미지 통로 =====
 # 넥슨 이미지를 우리 서버를 거쳐 전달 (브라우저 보안 규칙 때문에 캡처 시 필요)
