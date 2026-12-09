@@ -1797,6 +1797,56 @@
                     box-shadow: none !important;
                     outline: none !important;
                 }
+
+                /* 추세가 요약 줄: 현재가 · 그래프(90일) 최저·최고 */
+                .trend-sum {
+                    display: flex;
+                    align-items: baseline;
+                    flex-wrap: wrap;
+                    gap: 2px 10px;
+                    margin: 6px 4px 10px;
+                    min-width: 0;
+                }
+
+                .trend-sum:empty {
+                    display: none;
+                }
+
+                .trend-now {
+                    font-size: 1.3rem;
+                    font-weight: 700;
+                    color: var(--text-primary);
+                    white-space: nowrap;
+                }
+
+                /* 요약 줄 강화 배지 (현재가 표와 같은 강화 색) */
+                .trend-lv {
+                    display: inline-block;
+                    min-width: 28px;
+                    height: 22px;
+                    margin-right: 7px;
+                    padding: 0 4px;
+                    border-radius: 4px;
+                    font-size: 13px;
+                    font-weight: bold;
+                    line-height: 22px;
+                    text-align: center;
+                    vertical-align: 3px;
+                }
+
+                .trend-now small {
+                    margin-left: 3px;
+                    font-size: 0.8rem;
+                    font-weight: 600;
+                    color: var(--text-secondary);
+                }
+
+                .trend-range {
+                    margin-left: auto;
+                    font-size: 0.8rem;
+                    color: var(--text-muted);
+                    white-space: nowrap;
+                }
             </style>
             <div class="d-flex align-items-center gap-2 mb-2">
                 <h4 class="mb-0">시세</h4>
@@ -1857,6 +1907,7 @@
                             i }}</button>
                         {% endfor %}
                     </div>
+                    <div class="trend-sum" id="trendSum"></div>
                     <canvas id="priceChart" height="180"></canvas>
                 </div>
                 {% endif %}
@@ -2320,6 +2371,44 @@
         return num.toLocaleString();
     }
 
+    // 테마 색 읽기 (다크/라이트 전환 시 그래프도 다시 그림)
+    function trendCss(name, fallback) {
+        const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        return v || fallback;
+    }
+
+    // 마우스·손가락이 올라간 날짜에 세로 안내선
+    const trendCrosshair = {
+        id: 'trendCrosshair',
+        afterDatasetsDraw(c) {
+            const act = c.tooltip && c.tooltip.getActiveElements();
+            if (!act || !act.length) return;
+            const x = act[0].element.x;
+            const g = c.ctx;
+            g.save();
+            g.beginPath();
+            g.moveTo(x, c.chartArea.top);
+            g.lineTo(x, c.chartArea.bottom);
+            g.lineWidth = 1;
+            g.setLineDash([3, 3]);
+            g.strokeStyle = trendCss('--text-muted', '#888');
+            g.stroke();
+            g.restore();
+        }
+    };
+
+    // 그래프 위 요약 한 줄: 현재가 · 최저·최고 (변화율은 기준 기간이 헷갈려서 뺌)
+    function renderTrendSum(values, strong) {
+        const box = document.getElementById('trendSum');
+        if (!box) return;
+        if (!values.length) { box.innerHTML = ''; return; }
+        const now = values[values.length - 1];
+        const lo = Math.min(...values), hi = Math.max(...values);
+        const lvCls = strong == 1 ? 'enhance-level-1' : strong <= 4 ? 'enhance-level-2-4' : strong <= 7 ? 'enhance-level-5-7' : strong <= 10 ? 'enhance-level-8-10' : 'enhance-level-11-13';
+        box.innerHTML = `<span class="trend-now"><span class="trend-lv ${lvCls}">${strong}</span>${formatPrice(now)}<small>BP</small></span>`
+            + `<span class="trend-range">최저 ${formatPrice(lo)} · 최고 ${formatPrice(hi)}</span>`;
+    }
+
     function loadTrend(strong, btn) {
         document.querySelectorAll('.trend-strong-btn').forEach(b => b.classList.remove('active'));
         if (btn) btn.classList.add('active');
@@ -2329,9 +2418,13 @@
 
         const times = data.times.slice(-90);
         const values = data.values.slice(-90).map(v => parseInt(v));
+        renderTrendSum(values, strong);
 
         if (chart) chart.destroy();
 
+        const LINE = '#25c7f5';
+        const muted = trendCss('--text-muted', '#888');
+        const border = trendCss('--border-color', 'rgba(128,128,128,0.2)');
         const ctx = document.getElementById('priceChart').getContext('2d');
         chart = new Chart(ctx, {
             type: 'line',
@@ -2339,18 +2432,42 @@
                 labels: times,
                 datasets: [{
                     data: values,
-                    fill: false,
-                    borderColor: '#25c7f5',
+                    borderColor: LINE,
                     borderWidth: 2,
-                    pointRadius: 2,
-                    tension: 0
+                    cubicInterpolationMode: 'monotone',
+                    // 점은 평소 숨기고 올린 날짜에만
+                    pointRadius: 0,
+                    pointHoverRadius: 5,
+                    pointHoverBackgroundColor: LINE,
+                    pointHoverBorderColor: trendCss('--bg-main', '#fff'),
+                    pointHoverBorderWidth: 2,
+                    // 선 아래 옅은 그라데이션
+                    fill: 'start',
+                    backgroundColor: c => {
+                        const area = c.chart.chartArea;
+                        if (!area) return 'transparent';
+                        const g = c.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+                        g.addColorStop(0, 'rgba(37, 199, 245, 0.28)');
+                        g.addColorStop(1, 'rgba(37, 199, 245, 0)');
+                        return g;
+                    }
                 }]
             },
             options: {
                 responsive: true,
+                interaction: { mode: 'index', intersect: false },
                 plugins: {
                     legend: { display: false },
                     tooltip: {
+                        displayColors: false,
+                        backgroundColor: trendCss('--bg-secondary', '#222'),
+                        borderColor: border,
+                        borderWidth: 1,
+                        titleColor: muted,
+                        bodyColor: trendCss('--text-primary', '#fff'),
+                        titleFont: { size: 12, weight: 'normal' },
+                        bodyFont: { size: 14, weight: 'bold' },
+                        padding: 10,
                         callbacks: {
                             label: ctx => formatPrice(ctx.raw) + ' BP'
                         }
@@ -2358,15 +2475,28 @@
                 },
                 scales: {
                     y: {
-                        ticks: { callback: val => formatPrice(val) }
+                        grid: { color: border, drawTicks: false },
+                        border: { display: false },
+                        ticks: { color: muted, padding: 8, maxTicksLimit: 5, callback: val => formatPrice(val) }
                     },
                     x: {
-                        ticks: { maxTicksLimit: 7, autoSkip: true }
+                        grid: { display: false },
+                        border: { display: false },
+                        ticks: { color: muted, maxTicksLimit: 6, autoSkip: true, maxRotation: 0 }
                     }
                 }
-            }
+            },
+            plugins: [trendCrosshair]
         });
     }
+
+    // 다크/라이트 전환 시 지금 보고 있는 추세가 다시 그리기 (색이 그릴 때 정해져서)
+    new MutationObserver(() => {
+        const sec = document.getElementById('trendSection');
+        if (!chart || !sec || sec.style.display === 'none') return;
+        const activeBtn = document.querySelector('.trend-strong-btn.active');
+        if (activeBtn) loadTrend(parseInt(activeBtn.dataset.strong), activeBtn);
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 </script>
 {% endif %}
 
