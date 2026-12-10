@@ -5356,12 +5356,23 @@
     // 한 번 받아온 선수 이미지는 기억해두고 다음 캡처에 재사용
     const captureImgCache = new Map();
 
+    // 브라우저가 못 불러와서 onerror로 숨겨진 이미지 (넥슨 주소가 잠깐 막혀도 우리 서버는 받을 수 있어서 캡처 때 다시 시도)
+    function captureLoadFailed(img) {
+        return img.style.display === 'none' && img.complete && img.naturalWidth === 0;
+    }
+
+    // 캡처에서 건너뛸 이미지: 주소 없음 · 이미 데이터 · 일부러 숨긴 것 (불러오기 실패로 숨겨진 건 다시 시도)
+    function captureSkipImg(img) {
+        const src = img.currentSrc || img.src;
+        return !src || src.startsWith('data:') || (img.style.display === 'none' && !captureLoadFailed(img));
+    }
+
     // 다른 사이트(넥슨) 이미지는 우리 서버 통로를 거쳐 데이터로 바꿔 넣기
     // 아직 안 받은 이미지는 서버에 한 번에 묶어 요청 (한 장씩 22번 → 1번). 실패해도 아래에서 한 장씩 다시 받음
     async function prefetchCaptureImages(root) {
         const need = [...new Set([...root.querySelectorAll('img')].map(img => {
             const src = img.currentSrc || img.src;
-            if (!src || src.startsWith('data:') || img.style.display === 'none') return null;
+            if (captureSkipImg(img)) return null;
             try {
                 const abs = new URL(src, location.href);
                 return abs.origin === location.origin ? null : abs.href;
@@ -5387,11 +5398,12 @@
         await prefetchCaptureImages(root);
         await Promise.all([...root.querySelectorAll('img')].map(async img => {
             const src = img.currentSrc || img.src;
-            if (!src || src.startsWith('data:') || img.style.display === 'none') return;
+            if (captureSkipImg(img)) return;
+            const failed = captureLoadFailed(img);
             let abs;
             try { abs = new URL(src, location.href); } catch (e) { return; }
             if (abs.origin === location.origin) return;
-            restore.push([img, img.getAttribute('src'), img.getAttribute('onerror')]);
+            restore.push([img, img.getAttribute('src'), img.getAttribute('onerror'), img.style.display]);
             img.removeAttribute('onerror');
             try {
                 let dataUrl = captureImgCache.get(abs.href);
@@ -5404,14 +5416,16 @@
                     captureImgCache.set(abs.href, dataUrl);
                 }
                 img.src = dataUrl;
+                if (failed) img.style.display = '';   // 서버로 받아졌으면 캡처에 다시 보이게
             } catch (e) {
                 img.src = blank;   // 못 불러온 이미지는 비워서 캡처 전체가 실패하지 않게
             }
             try { await img.decode(); } catch (e) { }
         }));
-        return () => restore.forEach(([img, src, onerr]) => {
+        return () => restore.forEach(([img, src, onerr, display]) => {
             img.setAttribute('src', src);
             if (onerr) img.setAttribute('onerror', onerr);
+            img.style.display = display;   // 캡처 끝나면 화면은 원래대로
         });
     }
 
