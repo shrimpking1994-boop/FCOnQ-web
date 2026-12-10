@@ -1940,9 +1940,10 @@ def search():
     try:
         cur = conn.cursor()
         
-        # 모든 시즌 가져오기
+        # 모든 시즌 가져오기 (is_new: 추가된 지 10일 이내 → 시즌 선택에 NEW 표시)
         cur.execute("""
-            SELECT season_id, season_name, season_img_url 
+            SELECT season_id, season_name, season_img_url,
+                   COALESCE(created_at >= NOW() - INTERVAL '10 days', FALSE) AS is_new
             FROM seasons
         """)
         all_seasons = cur.fetchall()

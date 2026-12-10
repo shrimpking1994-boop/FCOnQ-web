@@ -151,6 +151,24 @@
         transform: scale(1.1);
     }
 
+    /* 신규 시즌 NEW 태그 (추가 10일 이내, seasons.created_at 기준) */
+    .season-new {
+        position: absolute;
+        top: -6px;
+        right: -6px;
+        padding: 1px 4px;
+        border-radius: 6px;
+        background: var(--primary-color);
+        color: #fff;
+        font-size: 9px;
+        font-weight: 800;
+        line-height: 12px;
+        letter-spacing: 0.2px;
+        pointer-events: none;
+        box-shadow: 0 0 0 2px var(--bg-secondary);
+        z-index: 1;
+    }
+
     .season-item:hover .season-img {
         transform: scale(1.05);
         box-shadow: 0 2px 8px var(--shadow-main);
@@ -1450,6 +1468,7 @@
                         id="season_{{ season.season_id }}">
                     <img src="{{ season.season_img_url }}" alt="{{ season.season_name }}"
                         title="{{ season.season_name }}" class="season-img">
+                    {% if season.is_new %}<span class="season-new">NEW</span>{% endif %}
                 </div>
                 {% endfor %}
             </div>
@@ -1780,6 +1799,10 @@
                 item.addEventListener('click', (e) => {
                     e.preventDefault();
                     this.toggleSeason(item);
+                    // NEW 시즌 선택 측정
+                    if (item.querySelector('.season-new') && item.classList.contains('selected') && typeof gtag === 'function') {
+                        gtag('event', 'search_new_season_click', { season_id: item.dataset.seasonId });
+                    }
                 });
             });
 
