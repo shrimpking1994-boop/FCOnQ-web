@@ -5236,7 +5236,7 @@
                     <div data-ghost-ovr style="font-size:${ovrFont}; font-weight:800; color:#fff;">${calcOvr(card, pos)}</div>
                     <div data-ghost-pos style="font-size:${posFont}; font-weight:800; color:${posColor(pos)}; margin-top:1px;">${pos}</div>
                 </div>
-                ${footHtml ? `<div style="margin-top:${rightGap}px; height:${newTraitIconSize}px; line-height:${newTraitIconSize}px; font-size:${footFont}; white-space:nowrap; text-shadow:1px 1px 2px #000;">${footHtml}</div>` : ''}
+                ${footHtml ? `<div style="margin-top:${rightGap}px; ${isMobile ? 'line-height:1.1;' : `height:${newTraitIconSize}px; line-height:${newTraitIconSize}px;`} font-size:${footFont}; white-space:nowrap; text-shadow:1px 1px 2px #000;">${footHtml}</div>` : ''}
             </div>
 
             <div style="position:absolute; right:${-colW + colInset}px; top:${colTop}px; width:${colW}px;
