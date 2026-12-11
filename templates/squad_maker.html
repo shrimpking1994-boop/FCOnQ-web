@@ -5177,16 +5177,29 @@
         const imgSize = isMobile ? 40 : 68;
         const slotW = isMobile ? 40 : 68;
         const slotH = isMobile ? 50 : 85;
-        const ovrLeft = isMobile ? -20 : -28;
-        const salaryRight = isMobile ? -20 : -30;
-        const ovrFont = isMobile ? '0.65rem' : '0.9rem';
-        const posFont = isMobile ? '0.55rem' : '0.75rem';
-        const hexSize = isMobile ? '20px' : '26px';
-        const salaryFont = isMobile ? '0.55rem' : '0.7rem';
-        const boostW = isMobile ? '22px' : '28px';
-        const boostH = isMobile ? '15px' : '20px';
-        const boostFont = isMobile ? '0.55rem' : '0.7rem';
+        // 미페 양옆 묶음: 같은 폭(colW)으로 미페에 colInset 만큼만 걸치게
+        const colW = isMobile ? 22 : 34;
+        const colInset = isMobile ? 3 : 4;   // 백3·백5에서 옆 선수와 겹치지 않는 한도
+        const colTop = isMobile ? 0 : 2;
+        const ovrFont = isMobile ? '0.66rem' : '1.05rem';
+        const posFont = isMobile ? '0.5rem' : '0.72rem';
+        const hexSize = isMobile ? '16px' : '24px';
+        const salaryFont = isMobile ? '0.5rem' : '0.7rem';
+        const boostW = isMobile ? '20px' : '28px';
+        const boostH = isMobile ? '12px' : '17px';
+        const boostFont = isMobile ? '0.5rem' : '0.7rem';
         const seasonImgSize = isMobile ? '16px' : '22px';
+        const footFont = isMobile ? '0.52rem' : '0.76rem';
+        // 주발·약발: 왼발/오른발 순서, 주발은 굵고 밝게 (카드 상세와 같은 기준)
+        const footHtml = (() => {
+            const pf = String(card.preferred_foot || ''), wf = String(card.weak_foot || '');
+            const pn = pf.slice(1), wn = wf.slice(1);
+            if (!pn || !wn) return '';
+            const strong = n => `<b style="color:#fff;font-weight:800;">${n}</b>`;
+            const weak = n => `<span style="color:rgba(255,255,255,0.7);font-weight:600;">${n}</span>`;
+            const sep = '<span style="color:rgba(255,255,255,0.45);margin:0 1px;">/</span>';
+            return pf[0] === 'L' ? strong(pn) + sep + weak(wn) : weak(wn) + sep + strong(pn);
+        })();
         const nameFont = isMobile ? '0.6rem' : '0.75rem';
         const priceFont = isMobile ? '0.55rem' : '0.7rem';
 
@@ -5194,11 +5207,10 @@
         const boostColor = BOOST_COLORS[boost];
         const boostTextColor = boost <= 13 ? '#333' : '#fff';
 
-        const newTraitIconSize = isMobile ? 15 : 25;
-        // 모바일: OVR·포지션·신규 특성 묶음을 위로 바짝 올려 시즌 로고와 겹치지 않게
-        const ovrTop = isMobile ? 0 : 4;
-        const ovrLineH = isMobile ? 1.1 : 1.3;
-        const traitGapTop = isMobile ? 2 : 2;
+        const newTraitIconSize = isMobile ? 14 : 22;
+        // 왼쪽 상자 높이 = 오른쪽 급여+강화 높이 (줄 맞춤)
+        const topRowH = parseInt(hexSize) + (isMobile ? 2 : 3) + parseInt(boostH);
+        const rightGap = isMobile ? 2 : 3;   // 오른쪽 묶음(급여·강화·신규 특성) 간격
         const newTraitIconHtml = (card.traits || [])
             .filter(t => NEW_TRAITS.includes(t) && TRAIT_MAP[t])
             .map(t => `<img src="${TRAIT_MAP[t]}" alt="${t}" title="${t}" loading="lazy" style="width:${newTraitIconSize}px;height:${newTraitIconSize}px;object-fit:contain;">`)
@@ -5216,35 +5228,31 @@
         slotEl.innerHTML = `
         <div class="${isNewCard ? 'sm-pop' : ''}" style="position:relative; width:${slotW}px; text-align:center;">
 
-            <!-- OVR + 포지션 (왼쪽) -->
-            <div style="position:absolute; left:${ovrLeft}px; top:${ovrTop}px; text-align:center; line-height:${ovrLineH};">
-                <div data-ghost-ovr style="font-size:${ovrFont}; font-weight:800; color:#fff; text-shadow:1px 1px 2px #000;">
-                    ${calcOvr(card, pos)}
+            <!-- 왼쪽: OVR·포지션 상자 + 주발·약발 / 오른쪽: 급여·강화 + 신규 특성 (같은 폭·같은 줄 높이로 좌우 대칭) -->
+            <div style="position:absolute; left:${-colW + colInset}px; top:${colTop}px; width:${colW}px; text-align:center;">
+                <div style="height:${topRowH}px; border-radius:${isMobile ? 4 : 6}px; box-sizing:border-box;
+                            background:rgba(8,12,10,0.62); border:1px solid rgba(255,255,255,0.16);
+                            display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.05;">
+                    <div data-ghost-ovr style="font-size:${ovrFont}; font-weight:800; color:#fff;">${calcOvr(card, pos)}</div>
+                    <div data-ghost-pos style="font-size:${posFont}; font-weight:800; color:${posColor(pos)}; margin-top:1px;">${pos}</div>
                 </div>
-                <div data-ghost-pos style="font-size:${posFont}; font-weight:800; color:${posColor(pos)}; text-shadow:1px 1px 2px rgba(0,0,0,0.6);">
-                    ${pos}
-                </div>
-                ${newTraitIconHtml ? `<div style="display:flex; justify-content:center; gap:2px; margin-top:${traitGapTop}px; flex-wrap:wrap;">${newTraitIconHtml}</div>` : ''}
+                ${footHtml ? `<div style="margin-top:${rightGap}px; height:${newTraitIconSize}px; line-height:${newTraitIconSize}px; font-size:${footFont}; white-space:nowrap; text-shadow:1px 1px 2px #000;">${footHtml}</div>` : ''}
             </div>
 
-            <!-- 급여 육각형 + 강화단계 (오른쪽) -->
-            <div style="position:absolute; right:${salaryRight}px; top:2px; text-align:center;">
-                <div style="width:${hexSize}; height:${hexSize}; margin:0 auto;
-                            clip-path:polygon(50% 0%,100% 30%,100% 70%,50% 100%,0% 70%,0% 30%);
-                            background:rgba(255,255,255,0.15);
+            <div style="position:absolute; right:${-colW + colInset}px; top:${colTop}px; width:${colW}px;
+                        display:flex; flex-direction:column; align-items:center;">
+                <div style="width:${hexSize}; height:${hexSize};
+                            clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+                            background:rgba(255,255,255,0.18);
                             display:flex; align-items:center; justify-content:center;">
-                                <span style="font-size:${salaryFont}; font-weight:800; color:#fff; text-shadow:1px 1px 2px #000;">
-                        ${card.salary}
-                    </span>
+                    <span style="font-size:${salaryFont}; font-weight:800; color:#fff; text-shadow:1px 1px 2px #000;">${card.salary}</span>
                 </div>
-                <div style="margin-top:4px; width:${boostW}; height:${boostH}; border-radius:4px;
+                <div style="margin-top:${rightGap}px; width:${boostW}; height:${boostH}; border-radius:4px;
                             background:${boostColor}; color:${boostTextColor};
                             font-size:${boostFont}; font-weight:700;
-                            display:flex; align-items:center; justify-content:center;">
-                    ${boost}      
-                </div>    
+                            display:flex; align-items:center; justify-content:center;">${boost}</div>
+                ${newTraitIconHtml ? `<div style="display:flex; flex-direction:column; align-items:center; gap:1px; margin-top:${rightGap}px;">${newTraitIconHtml}</div>` : ''}
             </div>
-
             <!-- 미페 이미지 -->
             <img src="${card.image}" loading="lazy"
                  style="width:${imgSize}px; height:${Math.round(imgSize * 1.225)}px; object-fit:contain;"

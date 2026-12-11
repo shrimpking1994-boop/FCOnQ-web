@@ -4230,7 +4230,9 @@ def squad_cards_batch():
                full_data->'game_info'->>'salary' as salary,
                full_data->'stats_info'->'position_overall' as position_overall,
                full_data->'stats_info'->'main_overall'->>'card_position' as card_position,
-               full_data->'game_info'->'traits' as traits
+               full_data->'game_info'->'traits' as traits,
+               full_data->'game_info'->>'preferred_foot' as preferred_foot,
+               full_data->'game_info'->>'weak_foot' as weak_foot
         FROM player_cards
         WHERE spid = ANY(%s)
     """, (spids,))
@@ -4569,7 +4571,9 @@ def squad_search():
                    full_data->'game_info'->>'salary' as salary,
                    full_data->'image_info'->>'mini_faceon_high' as image_high,
                    full_data->'stats_info'->'position_overall' as position_overall,
-                   full_data->'game_info'->'traits' as traits
+                   full_data->'game_info'->'traits' as traits,
+                   full_data->'game_info'->>'preferred_foot' as preferred_foot,
+                   full_data->'game_info'->>'weak_foot' as weak_foot
             FROM player_cards
             WHERE player_name ILIKE %s
             ORDER BY overall DESC
@@ -4602,7 +4606,9 @@ def squad_search_by_pid():
                    full_data->'game_info'->>'salary' as salary,
                    full_data->'image_info'->>'mini_faceon_high' as image_high,
                    full_data->'stats_info'->'position_overall' as position_overall,
-                   full_data->'game_info'->'traits' as traits
+                   full_data->'game_info'->'traits' as traits,
+                   full_data->'game_info'->>'preferred_foot' as preferred_foot,
+                   full_data->'game_info'->>'weak_foot' as weak_foot
             FROM player_cards
             WHERE spid = ANY(%s)
         """, (spids,))
@@ -4625,7 +4631,9 @@ def squad_search_by_pid():
                full_data->'game_info'->>'salary' as salary,
                full_data->'image_info'->>'mini_faceon_high' as image_high,
                full_data->'stats_info'->'position_overall' as position_overall,
-               full_data->'game_info'->'traits' as traits
+               full_data->'game_info'->'traits' as traits,
+               full_data->'game_info'->>'preferred_foot' as preferred_foot,
+               full_data->'game_info'->>'weak_foot' as weak_foot
         FROM player_cards
         WHERE RIGHT(spid::text, 6) = %s
         ORDER BY overall DESC
