@@ -934,7 +934,7 @@
                             <div class="tcs-card-img-wrap">
                                 <img class="tcs-card-face" src="${fcoFace(c.spid)}"
                                      loading="lazy"
-                                     onerror="this.onerror=null; this.src='https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersHigh/p${p.pid}.png'; this.onerror=function(){this.onerror=null; this.src='https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/not_found.png';};"
+                                     onerror="this.onerror=null; this.src='https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersHigh/p${parseInt(p.pid, 10)}.png'; this.onerror=function(){this.onerror=null; this.src='https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/not_found.png';};"
                                      onclick="event.stopPropagation(); window.open('/card/${c.spid}', '_blank')" style="cursor:pointer;">
                                 <img class="tcs-card-season-badge" src="${getSeasonImgUrl(c.spid)}" loading="lazy" onerror="this.style.display='none'">
                                 ${c.salary ? `<span class="tcs-card-salary">${c.salary}</span>` : ''}
