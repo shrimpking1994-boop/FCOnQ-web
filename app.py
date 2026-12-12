@@ -224,6 +224,35 @@ def inject_current_year():
     """모든 페이지에서 쓸 수 있는 현재 연도 (푸터 저작권 표시용)"""
     return {'current_year': datetime.now(pytz.timezone('Asia/Seoul')).year}
 
+
+# ── 새 미페 목록 ─────────────────────────────────────────────
+# 넥슨이 일부 카드에만 '카드 전용 새 미페'(p{spid}_26.png)를 올림. 공식 주소(p{spid}.png)는 옛 사진 그대로라
+# 크롤러가 DB에 저장한 주소에서 그런 카드만 골라 {spid: '_26'} 형태로 모든 페이지에 넘김 → JS fcoFace(spid)가 사용
+_new_face_cache = {'at': None, 'map': {}}
+
+
+@app.context_processor
+def inject_new_faces():
+    now = datetime.now()
+    if _new_face_cache['at'] is None or (now - _new_face_cache['at']).total_seconds() > 1800:
+        _new_face_cache['at'] = now   # 실패해도 30분은 다시 묻지 않음 (DB 부담 방지)
+        conn = None
+        try:
+            conn = get_db_connection()
+            cur = conn.cursor()
+            cur.execute("""
+                SELECT spid, substring(full_data->'image_info'->>'mini_faceon' from '/p[0-9]+(_[0-9]+)\\.png') AS suffix
+                FROM player_cards
+                WHERE full_data->'image_info'->>'mini_faceon' ~ ('/p' || spid::text || '_[0-9]+\\.png')
+            """)
+            _new_face_cache['map'] = {str(r['spid']): r['suffix'] for r in cur.fetchall() if r['suffix']}
+        except Exception as e:
+            print(f"새 미페 목록 조회 실패: {e}")
+        finally:
+            if conn:
+                conn.close()
+    return {'new_faces': _new_face_cache['map']}
+
 @app.route('/delete-account')
 def delete_account():
     return render_template('delete_account.html')

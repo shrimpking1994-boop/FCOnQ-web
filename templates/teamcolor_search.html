@@ -932,7 +932,7 @@
                     ${p.cards.map(c => `
                         <div class="tcs-card-item">
                             <div class="tcs-card-img-wrap">
-                                <img class="tcs-card-face" src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersAction/p${c.spid}.png"
+                                <img class="tcs-card-face" src="${fcoFace(c.spid)}"
                                      loading="lazy"
                                      onerror="this.onerror=null; this.src='https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersHigh/p${p.pid}.png'; this.onerror=function(){this.onerror=null; this.src='https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/not_found.png';};"
                                      onclick="event.stopPropagation(); window.open('/card/${c.spid}', '_blank')" style="cursor:pointer;">

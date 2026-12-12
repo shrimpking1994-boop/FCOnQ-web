@@ -53,6 +53,14 @@
     <meta name="google-site-verification" content="tQHTu8tWZuzsl0Fsd5j3k_M6vc8PZYQqiQZ4cIzRJSM" />
     <meta name="naver-site-verification" content="d0646e07d467270a6fac1efa8c1c1def5f2d7c22" />
 
+    <!-- 미페 주소: 카드 전용 새 미페(p{spid}_26 등)가 있는 카드만 새 주소, 나머지는 기존 주소 (서버가 목록 제공) -->
+    <script>
+        window.FCO_NEW_FACES = {{ new_faces | tojson }};
+        function fcoFace(spid) {
+            return 'https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersAction/p' + spid + (window.FCO_NEW_FACES[String(spid)] || '') + '.png';
+        }
+    </script>
+
     <!-- 유저 검색 페이지 안에 스쿼드 메이커 그린필드만 띄울 때(embed): 헤더 등을 숨기고 방문 통계에서 제외 -->
     <script>
         if (location.pathname === '/squad_maker' && new URLSearchParams(location.search).get('embed') === '1') {

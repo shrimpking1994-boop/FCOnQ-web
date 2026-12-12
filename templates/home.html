@@ -1656,7 +1656,7 @@
                     const pid = parseInt(String(r.spid).slice(-6));
                     return `
                     <a class="home-list-row" href="/card/${r.spid}#review">
-                        <img class="home-review-face" src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersAction/p${r.spid}.png" alt="" loading="lazy"
+                        <img class="home-review-face" src="${fcoFace(r.spid)}" alt="" loading="lazy"
                             onerror="this.onerror=null; this.src='https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersHigh/p${pid}.png';">
                         <div class="home-review-body">
                             <div class="home-review-top">
@@ -1763,7 +1763,7 @@
                         ${b ? `<span class="hp-bu ${buClass}">+${b}</span>` : ''}
                         ${p.trait && SQ_TRAIT_ICON[p.trait] ? `<img class="hp-trait" src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/traits/${SQ_TRAIT_ICON[p.trait]}.png" alt="" title="${p.trait}">` : ''}
                     </div>
-                    <img class="hp-face" src="https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersAction/p${p.spid}.png" alt="" loading="lazy"
+                    <img class="hp-face" src="${fcoFace(p.spid)}" alt="" loading="lazy"
                         onerror="this.onerror=null; this.src='https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersHigh/p${pid}.png'; this.onerror=function(){this.onerror=null; this.src='https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/players/not_found.png';};">
                     <div class="hp-sub">
                         ${p.season ? `<img class="hp-season" src="${p.season}" alt="" loading="lazy">` : ''}

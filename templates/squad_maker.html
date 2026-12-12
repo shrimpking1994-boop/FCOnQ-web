@@ -5003,7 +5003,11 @@
         const grid = document.getElementById('miniface-grid');
         grid.innerHTML = cards.map(c => {
             const pid = parseInt(String(c.spid).slice(-6));
-            const actionUrl = `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersAction/p${c.spid}.png`;
+            // 미페 검색기와 같은 규칙: 이 카드 전용 새 미페(p{spid}_26 등)가 DB에 있으면 그것만, 아니면 기존 주소
+            const hasNewFace = c.image && new RegExp(`/p${c.spid}_\\d+\\.png`).test(c.image)
+                && /^https:\/\/[a-z0-9.]*nexoncdn\.co\.kr\/[^'"<>\s]*$/i.test(c.image);
+            const actionUrl = hasNewFace ? c.image
+                : fcoFace(c.spid);
             const staticUrl = `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersHigh/p${pid}.png`;
             const fallback = 'https://ssl.nexon.com/s2/game/fc/mobile/squadMaker/default/d_player.png';
             return `
@@ -7418,7 +7422,7 @@
                 if (i > 0 && cards[i - 1].count !== c.count) rank = i + 1;
                 const spid = String(c.spid);
                 const pid = parseInt(spid.slice(-6));
-                const face = `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersAction/p${spid}.png`;
+                const face = fcoFace(spid);
                 const face2 = `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersHigh/p${pid}.png`;
                 const season = SEASON_LOGOS[spid.slice(0, 3)] || '';
                 const nt = (hover[spid] || {}).new_trait;

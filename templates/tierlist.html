@@ -3273,7 +3273,7 @@
                         }
                         const rankClass = rank === 1 ? 'rank-1' : rank === 2 ? 'rank-2' : rank === 3 ? 'rank-3' : 'rank-other';
                         const pid = parseInt(String(card.spid).slice(-6));
-                        const faceUrl = `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersAction/p${card.spid}.png`;
+                        const faceUrl = fcoFace(card.spid);
                         const staticFaceUrl = `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersHigh/p${pid}.png`;
                         const seasonUrl = getSeasonImgUrl(card.spid);
                         const hover = hoverMap[card.spid];
@@ -3442,7 +3442,7 @@
             if (i > 0 && rows[i - 1].count !== card.count) rank = i + 1;
             const rankClass = rank === 1 ? 'rank-1' : rank === 2 ? 'rank-2' : rank === 3 ? 'rank-3' : 'rank-other';
             const pid = parseInt(String(card.spid).slice(-6));
-            const faceUrl = `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersAction/p${card.spid}.png`;
+            const faceUrl = fcoFace(card.spid);
             const staticFaceUrl = `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersHigh/p${pid}.png`;
             const seasonUrl = getSeasonImgUrl(card.spid);
             const hover = hoverMap[card.spid];
@@ -3875,7 +3875,7 @@
 
     function buildPriceRow(item, dir) {
         const pid = parseInt(String(item.spid).slice(-6));
-        const faceUrl = `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersAction/p${item.spid}.png`;
+        const faceUrl = fcoFace(item.spid);
         const staticFaceUrl = `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersHigh/p${pid}.png`;
         const seasonUrl = getSeasonImgUrl(item.spid);
         const g = item.grade;
