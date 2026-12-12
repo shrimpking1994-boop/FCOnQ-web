@@ -627,9 +627,12 @@ def home_summary():
         prev = cur.fetchone()
         if prev:
             tc_prev_date = f"{prev['crawl_date'].month}월 {prev['crawl_date'].day}일"
-        prev_rank = {n: i for i, n in enumerate((prev['tc_order'] or []) if prev else [], 1)}
+        # 티어리스트와 같은 기준: '단일 팀'(팀컬러 없는 자유 조합) 등은 순위에서 빼고 매김 (지난주 순위도 똑같이)
+        prev_order = [n for n in ((prev['tc_order'] or []) if prev else []) if n not in TIERLIST_EXCLUDE_TEAMCOLORS]
+        prev_rank = {n: i for i, n in enumerate(prev_order, 1)}
+        cur_order = [n for n in (row['tc_order'] or []) if n not in TIERLIST_EXCLUDE_TEAMCOLORS]
 
-        for i, name in enumerate((row['tc_order'] or [])[:20], 1):   # 홈은 10개씩 두 쪽(1~10 / 11~20)으로 보여줌
+        for i, name in enumerate(cur_order[:20], 1):   # 홈은 10개씩 두 쪽(1~10 / 11~20)으로 보여줌
             cnt = usage.get(name, 0)
             if not prev_rank:
                 change = None              # 비교할 과거 데이터 없음
