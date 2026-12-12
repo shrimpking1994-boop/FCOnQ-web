@@ -2446,8 +2446,18 @@
             padding: 14px 12px;
         }
 
+        /* 좁은 폰(360px 안팎)에서도 키보드·패드 두 칸이 상자 안에 들어가게 화면 폭에 맞춰 줄어듦 */
         .kb-hero-pct {
-            font-size: 1.6rem;
+            font-size: clamp(1.2rem, 6.4vw, 1.6rem);
+        }
+
+        .kb-hero-pct .kb-chg {
+            margin: 0 clamp(2px, 1vw, 6px);
+            font-size: clamp(0.66rem, 3.3vw, 0.85rem);
+        }
+
+        .kb-hero-side {
+            min-width: 0;
         }
 
         .kb-band {
