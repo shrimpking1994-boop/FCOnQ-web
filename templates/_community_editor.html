@@ -2,8 +2,9 @@
 필요한 요소: form#postForm, div#editor, input#content
 글수정은 textarea#initialContent 에 기존 본문을 넣어두면 불러옴
 ※ 아래 script 안에는 템플릿 코드({{ }})를 넣지 않음 (편집기 자동 정렬 시 깨짐 방지) #}
-<link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
-<script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
+<!-- cdn.quilljs.com은 jsdelivr로 넘어가는데, 일부 통신사(SK브로드밴드 DNS 등)에서 jsdelivr 주소를 못 찾아 편집기가 안 뜸 → cdnjs 사용 (같은 1.3.6) -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.6/quill.snow.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.6/quill.js"></script>
 
 <script>
     (function () {

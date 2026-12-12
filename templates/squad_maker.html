@@ -5344,12 +5344,21 @@
     function loadCaptureLib() {
         if (window.htmlToImage) return Promise.resolve();
         if (captureLibPromise) return captureLibPromise;   // 미리 불러오는 중이면 그걸 기다림
+        // 한 곳이 막혀도(예: 일부 통신사에서 jsdelivr 주소 조회 실패) 다음 주소로 다시 시도
+        const srcs = [
+            'https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.js',
+            'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js',
+            'https://unpkg.com/html-to-image@1.11.11/dist/html-to-image.js'
+        ];
         captureLibPromise = new Promise((resolve, reject) => {
-            const sc = document.createElement('script');
-            sc.src = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js';
-            sc.onload = resolve;
-            sc.onerror = () => { captureLibPromise = null; reject(); };
-            document.head.appendChild(sc);
+            (function tryLoad(i) {
+                if (i >= srcs.length) { captureLibPromise = null; reject(new Error('capture lib')); return; }
+                const sc = document.createElement('script');
+                sc.src = srcs[i];
+                sc.onload = () => window.htmlToImage ? resolve() : tryLoad(i + 1);
+                sc.onerror = () => { sc.remove(); tryLoad(i + 1); };
+                document.head.appendChild(sc);
+            })(0);
         });
         return captureLibPromise;
     }
@@ -5460,7 +5469,9 @@
                 width: w + pad * 2,
                 height: h + pad * 2,
                 style: { padding: pad + 'px', margin: '0', width: w + 'px', boxSizing: 'content-box' },
-                filter: node => !(node.classList && node.classList.contains('sm-cap-hide')),
+                // 캡처 제외: 일부러 숨긴 것 · 주소 없는/숨겨진 이미지(예: 팀컬러 없을 때 빈 엠블럼 → 캡처 전체 실패 원인)
+                filter: node => !(node.classList && node.classList.contains('sm-cap-hide'))
+                    && !(node.tagName === 'IMG' && (!node.getAttribute('src') || node.style.display === 'none')),
                 imagePlaceholder: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
             };
             if (CAPTURE_TWICE) await htmlToImage.toBlob(target, opts);   // 사파리만: 첫 번째는 글꼴·이미지 준비용
