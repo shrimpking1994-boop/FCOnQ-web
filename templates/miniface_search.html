@@ -310,8 +310,11 @@
             // PID 추출 (SPID 뒤 6자리)
             const pid = parseInt(String(card.spid).slice(-6));
 
-            // 넥슨 OPEN API 이미지 URL 생성
-            const actionImgUrl = `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersAction/p${card.spid}.png`;
+            // 미페: 이 카드 전용 새 미페(p{spid}_26 등)가 DB에 있으면 그것만 쓰고,
+            //       나머지는 기존 주소 그대로 → 실패 시 정적 미페 → 기본 이미지
+            const hasNewFace = card.image && new RegExp(`/p${card.spid}_\\d+\\.png`).test(card.image);
+            const actionImgUrl = hasNewFace ? esc(card.image)
+                : `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersAction/p${card.spid}.png`;
             const staticImgUrl = `https://fco.dn.nexoncdn.co.kr/live/externalAssets/common/playersHigh/p${pid}.png`;
 
             html += `

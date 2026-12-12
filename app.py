@@ -3421,6 +3421,7 @@ def search_miniface():
                 pc.spid,
                 pc.player_name,
                 pc.season_name,
+                pc.full_data->'image_info'->>'mini_faceon' as image,
                 s.season_img_url,
                 CAST(LEFT(pc.spid::text, 3) AS INTEGER) as season_id
             FROM public.player_cards pc
@@ -3451,6 +3452,7 @@ def search_miniface():
                 'spid': row['spid'],
                 'player_name': row['player_name'],
                 'season_name': row['season_name'],
+                'image': row['image'] or '',   # 크롤러가 저장한 최신 미페 (예: _26 이미지)
                 'season_img_url': row['season_img_url'] if row['season_img_url'] else ''
             })
         
