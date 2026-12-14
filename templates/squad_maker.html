@@ -5576,7 +5576,9 @@
         document.getElementById('capture-img').src = captureUrl;
         const d = new Date();
         const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        document.getElementById('capture-name').value = `엪씨온큐 스쿼드 메이커 ${ymd}`;
+        // 파일 이름: 엪씨온큐 · 대표 팀컬러 · 날짜 (팀컬러가 없으면 엪씨온큐 · 날짜)
+        const tcName = tcCornerClub && tcCornerClub.name ? tcCornerClub.name.trim() : '';
+        document.getElementById('capture-name').value = ['엪씨온큐', tcName, ymd].filter(Boolean).join(' · ');
         document.getElementById('capture-overlay').classList.add('active');
     }
 
