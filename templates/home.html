@@ -730,6 +730,32 @@
         flex-shrink: 0;
     }
 
+    /* 스쿼드 글 평가 수: 체크 원 아이콘 + 숫자 (커뮤니티 목록의 평가 색과 같음) */
+    .home-list-rate {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        flex-shrink: 0;
+        margin-left: -2px;
+        color: #565c8e;
+        font-size: 0.78rem;
+        font-weight: 700;
+    }
+
+    [data-theme="dark"] .home-list-rate {
+        color: #8f95c4;
+    }
+
+    .home-list-rate svg {
+        width: 12px;
+        height: 12px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
     .home-list-date {
         flex-shrink: 0;
         color: var(--text-secondary);
@@ -1344,6 +1370,7 @@
             <symbol id="hi-field" viewBox="0 0 24 24"><path d="M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0M3 9h3v6H3zM18 9h3v6h-3zM5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM12 5v14"/></symbol>
             <symbol id="hi-message" viewBox="0 0 24 24"><path d="M3 20l1.3-3.9c-2.324-3.437-1.426-7.872 2.1-10.374c3.526-2.501 8.59-2.296 11.845.48c3.255 2.777 3.695 7.266 1.029 10.501c-2.666 3.235-7.615 4.215-11.574 2.293L3 20"/></symbol>
             <symbol id="hi-star" viewBox="0 0 24 24"><path d="M12 17.75l-6.172 3.245l1.179-6.873l-5-4.867l6.9-1l3.086-6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/></symbol>
+            <symbol id="hi-check-circle" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M8 12.5l2.7 2.7L16 9.5"/></symbol>
             <symbol id="hi-tool" viewBox="0 0 24 24"><path d="M7 10h3V7L6.5 3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1-3 3l-6-6a6 6 0 0 1-8-8L7 10"/></symbol>
         </defs>
     </svg>
@@ -1646,6 +1673,7 @@
                         <span class="home-list-cat">${esc(p.category === '미니 페이스온' ? '미페' : p.category)}</span>
                         <span class="home-list-title">${esc(p.title)}</span>
                         ${p.comment_count ? `<span class="home-list-cmt">[${p.comment_count}]</span>` : ''}
+                        ${p.rating_count ? `<span class="home-list-rate" title="평가 ${p.rating_count}"><svg aria-hidden="true"><use href="#hi-check-circle"></use></svg>${p.rating_count}</span>` : ''}
                         <span class="home-list-date">${p.date}</span>
                     </a>`).join('')
                 : '<div class="home-empty">아직 글이 없어요.</div>';

@@ -698,6 +698,21 @@ def home_summary():
                   'comment_count': r['comment_count'], 'date': _home_date(r['created_at'])}
                  for r in cur.fetchall()]
 
+    # 스쿼드 글 평가 수 (커뮤니티 목록과 같은 기준) → 홈에서 체크 아이콘 + 숫자로 표시
+    squad_ids = [p['id'] for p in community if p['category'] == '스쿼드']
+    if squad_ids:
+        try:
+            cur.execute("""
+                SELECT post_id, COUNT(*) AS n FROM community.squad_ratings
+                WHERE post_id = ANY(%s::int[]) GROUP BY post_id
+            """, (squad_ids,))
+            rate_counts = {r['post_id']: r['n'] for r in cur.fetchall()}
+            for p in community:
+                p['rating_count'] = rate_counts.get(p['id'], 0)
+        except Exception as e:
+            cur.connection.rollback()
+            print(f"홈 스쿼드 평가 수 불러오기 실패: {e}")
+
     # 최근 선수 후기 (답글 제외)
     cur.execute("""
         SELECT r.id, r.spid, r.rating, r.content, r.created_at, pc.player_name, s.season_img_url
