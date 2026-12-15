@@ -5576,9 +5576,11 @@
         document.getElementById('capture-img').src = captureUrl;
         const d = new Date();
         const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        // 파일 이름: 엪씨온큐 · 대표 팀컬러 · 날짜 (팀컬러가 없으면 엪씨온큐 · 날짜)
+        // 파일 이름: 팀컬러 · 구단가치 · 날짜 (글쓰기 제목과 같은 규칙, 없는 항목은 빠짐)
         const tcName = tcCornerClub && tcCornerClub.name ? tcCornerClub.name.trim() : '';
-        document.getElementById('capture-name').value = ['엪씨온큐', tcName, ymd].filter(Boolean).join(' · ');
+        const price = (document.getElementById('total-price')?.textContent || '').trim()
+            .replace(/(\d+\.\d+)억/, (m, n) => Math.round(parseFloat(n)) + '억');
+        document.getElementById('capture-name').value = [tcName, price && price !== '—' ? price : '', ymd].filter(Boolean).join(' · ');
         document.getElementById('capture-overlay').classList.add('active');
     }
 
