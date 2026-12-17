@@ -5389,11 +5389,18 @@
         return !src || src.startsWith('data:') || (img.style.display === 'none' && !captureLoadFailed(img));
     }
 
+    // 미페는 실패하면 숨겨지지 않고 기본 실루엣(d_player)으로 바뀜 → 캡처 때는 원래 미페를 서버로 다시 받아 봄
+    // (12-17 목요일 아침 스쿼드 글에서 미페 11장이 전부 실루엣으로 캡처된 일)
+    function captureSrcOf(img) {
+        const src = img.currentSrc || img.src;
+        return (img.dataset.faceOrig && src.includes('/default/d_player.png')) ? img.dataset.faceOrig : src;
+    }
+
     // 다른 사이트(넥슨) 이미지는 우리 서버 통로를 거쳐 데이터로 바꿔 넣기
     // 아직 안 받은 이미지는 서버에 한 번에 묶어 요청 (한 장씩 22번 → 1번). 실패해도 아래에서 한 장씩 다시 받음
     async function prefetchCaptureImages(root) {
         const need = [...new Set([...root.querySelectorAll('img')].map(img => {
-            const src = img.currentSrc || img.src;
+            const src = captureSrcOf(img);
             if (captureSkipImg(img)) return null;
             try {
                 const abs = new URL(src, location.href);
@@ -5419,27 +5426,39 @@
         const blank = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
         await prefetchCaptureImages(root);
         await Promise.all([...root.querySelectorAll('img')].map(async img => {
-            const src = img.currentSrc || img.src;
+            const shown = img.currentSrc || img.src;
+            const src = captureSrcOf(img);
             if (captureSkipImg(img)) return;
             const failed = captureLoadFailed(img);
-            let abs;
-            try { abs = new URL(src, location.href); } catch (e) { return; }
-            if (abs.origin === location.origin) return;
+            // 먼저 원래 미페, 서버로도 못 받으면 지금 보이는 실루엣
+            const tries = [];
+            for (const u of (src === shown ? [src] : [src, shown])) {
+                try {
+                    const abs = new URL(u, location.href);
+                    if (abs.origin !== location.origin) tries.push(abs.href);
+                } catch (e) { }
+            }
+            if (!tries.length) return;
             restore.push([img, img.getAttribute('src'), img.getAttribute('onerror'), img.style.display]);
             img.removeAttribute('onerror');
-            try {
-                let dataUrl = captureImgCache.get(abs.href);
-                if (!dataUrl) {
-                    const res = await fetch('/img_proxy?url=' + encodeURIComponent(abs.href));
-                    if (!res.ok) throw new Error();
+            let dataUrl = null;
+            for (const href of tries) {
+                dataUrl = captureImgCache.get(href);
+                if (dataUrl) break;
+                try {
+                    const res = await fetch('/img_proxy?url=' + encodeURIComponent(href));
+                    if (!res.ok) continue;
                     const blob = await res.blob();
                     dataUrl = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
                     if (captureImgCache.size > 300) captureImgCache.clear();
-                    captureImgCache.set(abs.href, dataUrl);
-                }
+                    captureImgCache.set(href, dataUrl);
+                    break;
+                } catch (e) { dataUrl = null; }
+            }
+            if (dataUrl) {
                 img.src = dataUrl;
                 if (failed) img.style.display = '';   // 서버로 받아졌으면 캡처에 다시 보이게
-            } catch (e) {
+            } else {
                 img.src = blank;   // 못 불러온 이미지는 비워서 캡처 전체가 실패하지 않게
             }
             try { await img.decode(); } catch (e) { }
@@ -5810,6 +5829,7 @@
     // 미페 불러오기 실패 시: ① 일반 미페 ② fco.dn 서버의 같은 미페 ③ 넥슨 기본 실루엣
     //   (fo4.dn 서버만 막힌 유저도 얼굴이 나오게 다른 서버로 한 번 더 시도)
     function smFaceErr(img, high) {
+        if (!img.dataset.faceOrig) img.dataset.faceOrig = img.getAttribute('src') || '';   // 캡처 때 다시 받아 볼 원래 미페
         const step = +(img.dataset.faceTry || 0);
         img.dataset.faceTry = step + 1;
         const tried = img.getAttribute('src') || '';
