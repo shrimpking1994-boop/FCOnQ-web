@@ -141,6 +141,24 @@
         font-size: 1.5rem;
     }
 
+    .cv-chg {
+        font-size: 0.78rem;
+        white-space: nowrap;
+    }
+
+    .cv-chg .up,
+    .cv-chg .down {
+        font-weight: 800;
+    }
+
+    .cv-chg .up {
+        color: #ff5b5b;
+    }
+
+    .cv-chg .down {
+        color: #4d9bff;
+    }
+
     @media (max-width: 768px) {
         .cv-wrap {
             margin-top: 10px;
@@ -152,6 +170,11 @@
         }
     }
 </style>
+
+{% macro change(now, before) %}
+{% set diff = (now | round | int) - (before | round | int) %}
+<div class="cv-chg">한 달 전보다 {% if diff > 0 %}<span class="up">▲{{ '{:,}'.format(diff) }}억</span>{% elif diff < 0 %}<span class="down">▼{{ '{:,}'.format(-diff) }}억</span>{% else %}변화 없음{% endif %}</div>
+{% endmacro %}
 
 <div class="cv-wrap">
     {% if dist %}
@@ -171,8 +194,8 @@
         <p class="cv-note">세로: 20억 구간마다 랭커 수 · 1000억 이상 {{ dist.over_pct }}%는 그래프 밖</p>
     </div>
     <div class="cv-stats">
-        <div class="cv-card cv-stat">중간값 (딱 가운데 랭커)<b class="cv-main">{{ '{:,}'.format(dist.median | round | int) }}억</b></div>
-        <div class="cv-card cv-stat">평균<b>{{ '{:,}'.format(dist.mean | round | int) }}억</b></div>
+        <div class="cv-card cv-stat">중간값 (딱 가운데 랭커)<b class="cv-main">{{ '{:,}'.format(dist.median | round | int) }}억</b>{% if dist.prev %}{{ change(dist.median, dist.prev.median) }}{% endif %}</div>
+        <div class="cv-card cv-stat">평균<b>{{ '{:,}'.format(dist.mean | round | int) }}억</b>{% if dist.prev %}{{ change(dist.mean, dist.prev.mean) }}{% endif %}</div>
     </div>
     <p class="cv-note">{{ dist.date }} 기준 · 구단가치 1억 미만 제외</p>
     {% else %}

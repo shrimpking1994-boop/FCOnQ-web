@@ -3183,9 +3183,8 @@ def club_value_distribution():
             FROM v WHERE x >= 1
         """)
         r = cur.fetchone()
-        cur.close()
         if r and r['n']:
-            _club_value_cache['data'] = {
+            data = {
                 'date': f"{r['crawl_date'].month}월 {r['crawl_date'].day}일",
                 'count': r['n'],
                 'mean': round(r['mean'], 1),
@@ -3193,7 +3192,26 @@ def club_value_distribution():
                 'q': [round(x, 2) for x in r['q']],
                 'hist': r['hist'],
                 'over_pct': round(r['over_n'] * 100 / r['n'], 1),
+                'prev': None,
             }
+            _club_value_cache['data'] = data
+            # 한 달 전 중간값·평균 (30일 전 기록, 그날 크롤링이 없으면 최대 5일 더 이전까지)
+            cur.execute("""
+                WITH old AS (
+                    SELECT squad_full_data FROM card_tierlist_rankings
+                    WHERE squad_full_data IS NOT NULL AND crawl_date BETWEEN %s AND %s
+                    ORDER BY crawl_date DESC, id DESC LIMIT 1
+                ), v AS (
+                    SELECT (jsonb_path_query(squad_full_data, '$.*[*].squad_value') #>> '{}')::float8 / 1e8 AS x
+                    FROM old
+                )
+                SELECT AVG(x) AS mean, percentile_cont(0.5) WITHIN GROUP (ORDER BY x) AS median
+                FROM v WHERE x >= 1
+            """, (r['crawl_date'] - timedelta(days=35), r['crawl_date'] - timedelta(days=30)))
+            p = cur.fetchone()
+            if p and p['median']:
+                data['prev'] = {'mean': round(p['mean'], 1), 'median': round(p['median'], 1)}
+        cur.close()
     except Exception as e:
         print(f"구단가치 분포 계산 실패: {e}")
         _club_value_cache['time'] = time.time() - 1740   # 1분 뒤 다시 시도
