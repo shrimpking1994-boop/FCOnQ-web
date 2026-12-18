@@ -269,7 +269,7 @@ def service_worker():
 SITE_URL = 'https://fconq.com'
 SITEMAP_CARD_CHUNK = 40000
 SITEMAP_PAGES = ['/', '/search', '/tierlist', '/squad_maker', '/community', '/utility',
-                 '/fee_calculator', '/miniface_search', '/teamcolor_search', '/user_search', '/terms', '/privacy']
+                 '/fee_calculator', '/club_value', '/miniface_search', '/teamcolor_search', '/user_search', '/terms', '/privacy']
 _sitemap_cache = {}   # {이름: (만든 시각, xml)}
 
 
@@ -3149,6 +3149,64 @@ def utility():
 def fee_calculator():
     """수수료 계산기 페이지"""
     return render_template('fee_calculator.html')
+
+
+_club_value_cache = {'time': 0, 'data': None}
+
+
+def club_value_distribution():
+    """랭커 구단가치 분포 (최신 크롤링 기준, 1억 미만 제외, 30분 캐시). 실패하면 이전 값, 없으면 None"""
+    if time.time() - _club_value_cache['time'] < 1800:
+        return _club_value_cache['data']
+    _club_value_cache['time'] = time.time()
+    conn = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("""
+            WITH last AS (
+                SELECT crawl_date, squad_full_data FROM card_tierlist_rankings
+                WHERE squad_full_data IS NOT NULL
+                ORDER BY crawl_date DESC, id DESC LIMIT 1
+            ), v AS MATERIALIZED (
+                SELECT crawl_date, (jsonb_path_query(squad_full_data, '$.*[*].squad_value') #>> '{}')::float8 / 1e8 AS x
+                FROM last
+            )
+            SELECT MAX(crawl_date) AS crawl_date, COUNT(*) AS n, AVG(x) AS mean,
+                   percentile_cont(ARRAY(SELECT g / 200.0::float8 FROM generate_series(0, 200) g))
+                       WITHIN GROUP (ORDER BY x) AS q,
+                   COUNT(*) FILTER (WHERE x >= 1000) AS over_n,
+                   (SELECT array_agg(h.n ORDER BY h.b) FROM (
+                        SELECT b, COUNT(v2.x) AS n FROM generate_series(0, 49) b
+                        LEFT JOIN v v2 ON v2.x >= 1 AND v2.x >= b * 20 AND v2.x < (b + 1) * 20
+                        GROUP BY b) h) AS hist
+            FROM v WHERE x >= 1
+        """)
+        r = cur.fetchone()
+        cur.close()
+        if r and r['n']:
+            _club_value_cache['data'] = {
+                'date': f"{r['crawl_date'].month}월 {r['crawl_date'].day}일",
+                'count': r['n'],
+                'mean': round(r['mean'], 1),
+                'median': round(r['q'][100], 1),
+                'q': [round(x, 2) for x in r['q']],
+                'hist': r['hist'],
+                'over_pct': round(r['over_n'] * 100 / r['n'], 1),
+            }
+    except Exception as e:
+        print(f"구단가치 분포 계산 실패: {e}")
+        _club_value_cache['time'] = time.time() - 1740   # 1분 뒤 다시 시도
+    finally:
+        if conn:
+            conn.close()
+    return _club_value_cache['data']
+
+
+@app.route('/club_value')
+def club_value_page():
+    """내 구단가치 순위 (랭커 구단가치 분포)"""
+    return render_template('club_value.html', dist=club_value_distribution())
 
 @app.route('/user_search')
 def user_search_page():
