@@ -1214,7 +1214,15 @@
             z-index: 10;
         }
 
-        #pc-right-rail:has(ins[data-ad-status="unfilled"]) {
+        #pc-left-rail {
+            display: none;
+            position: fixed;
+            width: 300px;
+            height: 600px;
+            z-index: 10;
+        }
+        #pc-right-rail:has(ins[data-ad-status="unfilled"]),
+        #pc-left-rail:has(ins[data-ad-status="unfilled"]) {
             display: none !important;
         }
 
@@ -1757,6 +1765,11 @@
     <div id="pc-right-rail" data-slot-300="8764761811" data-slot-160="9743825669"></div>
     {% endif %}
 
+    <!-- PC 왼쪽 광고: 고고대낙 배너 아래 (오른쪽과 같은 제외 기준 + 왼쪽이 미니 티어리스트인 스쿼드 메이커 제외) -->
+    {% if not hide_side_ad and not request.path.startswith('/squad_maker') %}
+    <div id="pc-left-rail" data-slot="7525079171"></div>
+    {% endif %}
+
     <!-- 모바일 하단 고정 광고 (PC 오른쪽 광고와 같은 제외 기준 + 스쿼드 메이커 전체 제외) -->
     {% if not hide_side_ad and not request.path.startswith('/squad_maker') %}
     <div id="m-bottom-ad" data-slot="3016038273"></div>
@@ -1897,6 +1910,65 @@
             window.addEventListener('load', placeRail);
             window.addEventListener('resize', placeRail);
             window.addEventListener('scroll', keepAboveFooter, { passive: true });
+        })();
+
+        // PC 왼쪽 광고: 300x600이 들어갈 만큼 넓은 화면에서만, 고고대낙 배너와 한 묶음으로 움직임
+        (function () {
+            const rail = document.getElementById('pc-left-rail');
+            const banner = document.getElementById('jjangdaenak-banner');
+            if (!rail || !banner) return;
+            const BANNER_TOP = 160, RAIL_H = 620;   // 광고 600 + 아래 여유 20
+            let pushed = false, base = 0;
+
+            function placeLeft() {
+                const container = document.querySelector('.main-content .container');
+                const footer = document.querySelector('.main-footer');
+                if (!container) return;
+                const leftSpace = container.getBoundingClientRect().left;
+                base = BANNER_TOP + banner.offsetHeight + 16;
+                // 화면이 좁거나, 페이지가 짧아 푸터와 겹치면 숨기고 배너만 원래 자리에
+                const footerTop = footer ? footer.getBoundingClientRect().top + window.scrollY : Infinity;
+                if (leftSpace < 340 || banner.style.display === 'none' || footerTop < base + RAIL_H) {
+                    rail.style.display = 'none';
+                    banner.style.position = 'absolute';
+                    banner.style.top = BANNER_TOP + 'px';
+                    return;
+                }
+                rail.style.display = 'block';
+                rail.style.left = (leftSpace / 2 - 150) + 'px';
+                // 화면 높이에 다 들어갈 때만 따라오고, 모자라면 페이지와 함께 스크롤 (잘리지 않게)
+                rail.style.position = window.innerHeight >= base + RAIL_H ? 'fixed' : 'absolute';
+                follow();
+                if (!pushed) {
+                    pushed = true;
+                    rail.innerHTML = `<ins class="adsbygoogle" style="display:inline-block;width:300px;height:600px"
+                        data-ad-client="ca-pub-7405651133449844" data-ad-slot="${rail.dataset.slot}"></ins>`;
+                    try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { }
+                }
+            }
+
+            // 푸터가 올라오면 배너와 광고도 같이 올라가게
+            function follow() {
+                if (rail.style.display !== 'block') return;
+                let top = base;
+                const footer = document.querySelector('.main-footer');
+                // 광고가 안 채워져 숨겨졌으면 배너만 제자리에 (광고 높이만큼 밀려 올라가지 않게)
+                const empty = rail.querySelector('ins[data-ad-status="unfilled"]');
+                if (rail.style.position === 'fixed' && footer && !empty) {
+                    top = Math.min(base, footer.getBoundingClientRect().top - RAIL_H);
+                }
+                rail.style.top = top + 'px';
+                banner.style.position = rail.style.position;
+                banner.style.top = (top - (base - BANNER_TOP)) + 'px';
+            }
+
+            window.addEventListener('load', function () {
+                placeLeft();
+                // 목록이 늦게 채워지거나 탭을 바꿔 페이지 길이가 달라지면 다시 계산
+                if (window.ResizeObserver) new ResizeObserver(placeLeft).observe(document.body);
+            });
+            window.addEventListener('resize', placeLeft);
+            window.addEventListener('scroll', follow, { passive: true });
         })();
 
         // 모바일 하단 고정 광고: 모바일 폭에서만, 앱 설치 배너가 떠 있으면 배너를 닫은 뒤에 불러오기
