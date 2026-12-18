@@ -40,7 +40,7 @@
                 <span class="pv-author">{{ post.author | display_author }}{% if post.ip_display %} <span
                         class="pv-ip">{{ post.ip_display }}</span>{% endif %}</span>
                 <span class="pv-dot">·</span>
-                <span>{{ post.created_at.strftime('%Y.%m.%d %H:%M') }}</span>
+                <span>{{ post.created_kst.strftime('%Y.%m.%d %H:%M') if post.created_kst else '' }}</span>
                 <span class="pv-stats">
                     <span>조회 {{ post.views }}</span>
                     {% set net_votes = (post.likes or 0) - (post.dislikes or 0) %}

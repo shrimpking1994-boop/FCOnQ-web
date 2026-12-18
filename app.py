@@ -1402,6 +1402,9 @@ def _community_post(conn, cur, post_id):
     
     # 메인 게시글 IP 표시 추가
     post['ip_display'] = format_ip_display(post.get('author_ip'))
+    # 글 작성 시간 UTC → KST (표시용). created_at 원본은 아래 목록 페이지 계산에 쓰여서 그대로 둠
+    post['created_kst'] = (post['created_at'].replace(tzinfo=pytz.UTC).astimezone(pytz.timezone('Asia/Seoul'))
+                           if post['created_at'] else None)
     
     
     # 관리자 여부 확인
@@ -5486,7 +5489,8 @@ def notifications_api():
         ensure_reply_to_column(cur)
         conn.commit()
         cur.execute("""
-            SELECT c.id, c.post_id, c.parent_comment_id, c.reply_to_id, c.author, c.user_id, c.content, c.created_at,
+            SELECT c.id, c.post_id, c.parent_comment_id, c.reply_to_id, c.author, c.user_id, c.content,
+                   c.created_at::timestamptz AS created_at,   -- 시간대 포함 (없으면 브라우저가 9시간 어긋나게 읽음)
                    p.title
             FROM community.comments c
             JOIN community.posts p ON p.id = c.post_id
